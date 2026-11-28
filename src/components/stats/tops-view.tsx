@@ -166,7 +166,7 @@ export function TopsView({ tab, period, loggedIn, version, requestTops }: Props)
                   {e.rank}
                 </span>
                 <Thumb entry={e} kind={imageKind} />
-                <span className="min-w-0 flex-1 text-sm break-words">
+                <span className="min-w-0 flex-1 text-base break-words">
                   <SelectionLink
                     selection={entrySelection(imageKind, e)}
                     className="font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
@@ -175,13 +175,13 @@ export function TopsView({ tab, period, loggedIn, version, requestTops }: Props)
                   </SelectionLink>
                   {e.sublabel && <span className="block text-muted-foreground">{e.sublabel}</span>}
                 </span>
-                <span className="shrink-0 text-right text-sm tabular-nums">
+                <span className="shrink-0 text-right text-base tabular-nums">
                   <span className="block font-medium">
                     {metric === "plays"
                       ? `${formatInt(e.plays)} écoutes`
                       : formatDuration(e.msPlayed, unit)}
                   </span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-sm text-muted-foreground">
                     {metric === "plays"
                       ? formatDuration(e.msPlayed, unit)
                       : `${formatInt(e.plays)} écoutes`}

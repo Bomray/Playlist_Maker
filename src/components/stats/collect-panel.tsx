@@ -110,7 +110,7 @@ export function CollectPanel({ onNewPlays }: { onNewPlays: () => void }) {
       {collecting && !saving && <NextCollection lastCollectedAt={lastCollectedAt} onPoll={poll} />}
       {lastError && collecting && <p className="text-destructive">{lastError}</p>}
       {(apiPlays > 0 || lastCollectedAt) && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {formatInt(apiPlays)} écoutes enregistrées automatiquement
           {lastCollectedAt ? `, dernier relevé le ${timeFmt.format(lastCollectedAt)}` : ""}. Leur
           durée est estimée (durée du morceau) : Spotify ne donne pas le temps réellement écouté.

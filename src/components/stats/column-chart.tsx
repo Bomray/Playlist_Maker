@@ -56,7 +56,7 @@ export function ColumnChart({ title, columns }: Props) {
                   style={{ height: `${height}%`, minHeight: c.msPlayed > 0 ? 2 : 0 }}
                 />
                 {/* Info-bulle : zone de survol = toute la colonne, plus large que la barre. */}
-                <div className="pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm group-hover:block">
+                <div className="pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max rounded-md border bg-popover px-2 py-1 text-sm text-popover-foreground shadow-sm group-hover:block">
                   <span className="font-medium">{c.label}</span>
                   <br />
                   {formatDuration(c.msPlayed, unit)} · {formatInt(c.plays)} écoutes

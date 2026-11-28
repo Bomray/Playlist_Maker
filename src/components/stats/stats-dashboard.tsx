@@ -50,19 +50,11 @@ export function StatsDashboard({ stats, period }: { stats: Stats | null; period:
       <p className="text-sm text-muted-foreground">
         Du {formatDate(stats.range.first)} au {formatDate(stats.range.last)}
       </p>
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <KpiTiles stats={stats} period={period} />
-        </div>
-        <div className="lg:col-span-3">
-          <Mosaic stats={stats} />
-        </div>
-      </div>
+      <KpiTiles stats={stats} period={period} />
+      <Mosaic stats={stats} />
       <EvolutionCard stats={stats} period={period} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <TopList stats={stats} showAll />
-        <Moments stats={stats} />
-      </div>
+      <TopList stats={stats} showAll />
+      <Moments stats={stats} />
     </div>
   );
 }
@@ -72,14 +64,17 @@ export function Moments({ stats }: { stats: Stats }) {
   return (
     <section
       aria-labelledby="moments-title"
-      className="glass flex flex-col gap-6 rounded-3xl p-4 sm:p-6"
+      className="glass @container flex flex-col gap-6 rounded-3xl p-4 sm:p-6"
     >
       <h2 id="moments-title" className="text-lg font-semibold">
         Quand tu écoutes
       </h2>
-      {moments(stats).map((c) => (
-        <ColumnChart key={c.title} title={c.title} columns={c.columns} />
-      ))}
+      {/* Côte à côte quand la carte est large (pleine largeur), l'un sous l'autre sinon. */}
+      <div className="grid gap-6 @3xl:grid-cols-2">
+        {moments(stats).map((c) => (
+          <ColumnChart key={c.title} title={c.title} columns={c.columns} />
+        ))}
+      </div>
     </section>
   );
 }

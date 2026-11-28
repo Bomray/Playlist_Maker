@@ -95,7 +95,7 @@ export function TrackRow({ match, onSelect }: Props) {
           )}
         </p>
       </div>
-      {match.error && <p className="text-xs text-destructive">{match.error.message}</p>}
+      {match.error && <p className="text-sm text-destructive">{match.error.message}</p>}
 
       <div className="flex flex-wrap gap-2">
         {best && selected?.providerTrackId !== best.track.providerTrackId && (
@@ -132,7 +132,7 @@ export function TrackRow({ match, onSelect }: Props) {
         <div className="flex flex-col gap-3 border-t pt-3">
           {candidates.length > 0 && (
             <fieldset className="flex flex-col gap-1">
-              <legend className="mb-1 text-xs font-medium">Choisir un titre Spotify</legend>
+              <legend className="mb-1 text-sm font-medium">Choisir un titre Spotify</legend>
               {candidates.map((c) => {
                 const checked = selected?.providerTrackId === c.track.providerTrackId;
                 return (

@@ -163,7 +163,7 @@ export function ReviewPanel(props: Props) {
             Recommencer
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Playlist privée, visible seulement par toi.</p>
+        <p className="text-sm text-muted-foreground">Playlist privée, visible seulement par toi.</p>
       </form>
     </section>
   );

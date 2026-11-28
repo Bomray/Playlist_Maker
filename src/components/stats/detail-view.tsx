@@ -54,7 +54,7 @@ function Header({ selection, stats, main, period }: Props & { stats: Stats }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-col">
-          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <span className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
             {KIND_LABEL[kind]}
             {position && ` · n°${position} de tes ${RANK_LABEL[kind]} ${periodLabel(period)}`}
           </span>
@@ -87,23 +87,23 @@ function Header({ selection, stats, main, period }: Props & { stats: Stats }) {
             <span className="font-heading text-xl font-semibold tabular-nums">
               {formatInt(stats.music.plays)}
             </span>
-            <span className="text-xs text-muted-foreground">écoutes</span>
+            <span className="text-sm text-muted-foreground">écoutes</span>
           </li>
           <li className="flex flex-col rounded-2xl bg-background/50 px-3 py-2">
             <span className="font-heading text-xl font-semibold tabular-nums">
               {formatInt(stats.music.activeDays)}
             </span>
-            <span className="text-xs text-muted-foreground">jours d&apos;écoute</span>
+            <span className="text-sm text-muted-foreground">jours d&apos;écoute</span>
           </li>
           {stats.range && (
             <>
               <li className="flex flex-col rounded-2xl bg-background/50 px-3 py-2">
                 <span className="font-medium">{formatDate(stats.range.first)}</span>
-                <span className="text-xs text-muted-foreground">première écoute</span>
+                <span className="text-sm text-muted-foreground">première écoute</span>
               </li>
               <li className="flex flex-col rounded-2xl bg-background/50 px-3 py-2">
                 <span className="font-medium">{formatDate(stats.range.last)}</span>
-                <span className="text-xs text-muted-foreground">dernière écoute</span>
+                <span className="text-sm text-muted-foreground">dernière écoute</span>
               </li>
             </>
           )}
@@ -187,7 +187,7 @@ function AlbumCard({ stats }: { stats: Stats }) {
         <Artwork src={image} />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="text-xs tracking-wide text-muted-foreground uppercase">
+        <span className="text-sm tracking-wide text-muted-foreground uppercase">
           Sur l&apos;album
         </span>
         <SelectionLink

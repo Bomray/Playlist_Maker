@@ -59,7 +59,7 @@ export function ActivityCalendar({ weeks, unit }: Props) {
       {/* Détail au survol (title) : décoratif pour les lecteurs d'écran, résumé ci-dessus. */}
       <div ref={scroller} aria-hidden className="overflow-x-auto pb-2">
         <div className="flex w-max gap-[3px]">
-          <div className="mr-1 grid grid-rows-[1rem_repeat(7,0.75rem)] gap-[3px] text-[10px] leading-3 text-muted-foreground">
+          <div className="mr-1 grid grid-rows-[1rem_repeat(7,0.75rem)] gap-[3px] text-[11px] leading-3 text-muted-foreground">
             <span />
             {WEEKDAY_LABELS.map((d, i) => (
               <span key={d}>{i % 2 === 0 ? d : ""}</span>
@@ -67,7 +67,7 @@ export function ActivityCalendar({ weeks, unit }: Props) {
           </div>
           {weeks.map((week, w) => (
             <div key={w} className="grid grid-rows-[1rem_repeat(7,0.75rem)] gap-[3px]">
-              <span className="w-3 overflow-visible text-[10px] leading-3 whitespace-nowrap text-muted-foreground">
+              <span className="w-3 overflow-visible text-[11px] leading-3 whitespace-nowrap text-muted-foreground">
                 {monthHeads[w]}
               </span>
               {week.map((c, d) =>
@@ -85,7 +85,7 @@ export function ActivityCalendar({ weeks, unit }: Props) {
           ))}
         </div>
       </div>
-      <div aria-hidden className="flex items-center gap-1 self-end text-xs text-muted-foreground">
+      <div aria-hidden className="flex items-center gap-1 self-end text-sm text-muted-foreground">
         Moins
         {LEVEL_CLASS.map((cls) => (
           <span key={cls} className={`size-3 rounded-[3px] ${cls}`} />

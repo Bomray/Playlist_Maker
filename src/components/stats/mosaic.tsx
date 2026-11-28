@@ -34,7 +34,7 @@ function Tile({ entry, kind, caption, large, className }: TileProps) {
   return (
     <li
       className={cn(
-        "group relative isolate flex min-h-32 flex-col justify-end overflow-hidden rounded-3xl p-3 text-white sm:p-4",
+        "group relative isolate flex min-h-40 flex-col justify-end overflow-hidden rounded-3xl p-3 text-white sm:p-4",
         className,
       )}
       style={{ background: gradientFor(entry.label) }}
@@ -57,21 +57,24 @@ function Tile({ entry, kind, caption, large, className }: TileProps) {
       {/* Voile pour garder le texte lisible quelle que soit la teinte. */}
       <span
         aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/55 to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/35 to-black/5"
       />
-      <span className="text-xs font-medium tracking-wide text-white/80 uppercase">{caption}</span>
+      <span className="text-sm font-medium tracking-wide text-white/80 uppercase">{caption}</span>
       <span
         className={cn(
           "font-heading font-bold break-words",
-          large ? "text-2xl sm:text-3xl" : "text-base",
+          large ? "text-3xl sm:text-4xl" : "text-lg leading-tight",
         )}
       >
         {entry.label}
       </span>
       {entry.sublabel && <span className="truncate text-sm text-white/80">{entry.sublabel}</span>}
-      <span className="mt-1 text-xs text-white/80 tabular-nums">
-        {formatDuration(entry.msPlayed, unit)} · {formatInt(entry.plays)} écoute
-        {entry.plays > 1 ? "s" : ""}
+      {/* Deux lignes : avec de gros chiffres, « 39 360 min · 11 028 écoutes » débordait. */}
+      <span className="mt-1 flex flex-col text-sm text-white/85 tabular-nums">
+        <span className="font-semibold text-white">{formatDuration(entry.msPlayed, unit)}</span>
+        <span>
+          {formatInt(entry.plays)} écoute{entry.plays > 1 ? "s" : ""}
+        </span>
       </span>
       {/* Toute la case mène à la page de l'artiste, du titre ou de l'album. */}
       <SelectionLink
@@ -95,13 +98,13 @@ export function Mosaic({ stats }: { stats: Stats }) {
 
   return (
     <section aria-label="Tes n°1 de la période">
-      <ul className="grid auto-rows-[minmax(8rem,auto)] grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul className="grid auto-rows-[minmax(10rem,auto)] grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile
           entry={artists[0]}
           kind="artist"
           caption="Artiste n°1"
           large
-          className="col-span-2 row-span-2 min-h-64"
+          className="col-span-2 row-span-2 min-h-56 lg:min-h-72"
         />
         {track && <Tile entry={track} kind="track" caption="Titre n°1" />}
         {album && <Tile entry={album} kind="album" caption="Album n°1" />}

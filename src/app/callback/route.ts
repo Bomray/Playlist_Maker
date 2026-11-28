@@ -12,6 +12,10 @@ import {
 // Après la connexion, retour sur l'accueil (les stats).
 const AFTER_LOGIN = "/";
 
+const NOT_ALLOWED =
+  "Ce compte Spotify n'est pas encore autorisé à utiliser Wavl (application en test, accès sur " +
+  "invitation). Demande au créateur de l'appli de t'ajouter, puis réessaie.";
+
 function backWithError(message: string) {
   const url = spotifyAppUrl(AFTER_LOGIN);
   url.searchParams.set("auth_error", message);
@@ -50,6 +54,9 @@ export async function GET(request: NextRequest) {
     await saveLogin(tokens);
   } catch (e) {
     if (e instanceof ProviderError) {
+      // En Development Mode, Spotify refuse (403) les comptes absents de la liste des
+      // utilisateurs de l'app : message clair plutôt qu'un code HTTP.
+      if (e.status === 403) return backWithError(NOT_ALLOWED);
       return backWithError(
         `Lecture du profil Spotify refusée (HTTP ${e.status ?? "?"}) : ${e.message}`,
       );

@@ -42,7 +42,7 @@ export function ManualSearch({ source, onResults }: Props) {
     >
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-title`} className="text-xs font-medium">
+          <label htmlFor={`${id}-title`} className="text-sm font-medium">
             Titre
           </label>
           <input
@@ -54,7 +54,7 @@ export function ManualSearch({ source, onResults }: Props) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-artist`} className="text-xs font-medium">
+          <label htmlFor={`${id}-artist`} className="text-sm font-medium">
             Artiste
           </label>
           <input

@@ -84,7 +84,7 @@ export function AccountPanel(props: Props) {
           </Button>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {formatInt(plays)} écoutes. Seuls la date, la durée écoutée et le morceau sont envoyés,
         jamais ton adresse IP ni ton appareil.
       </p>

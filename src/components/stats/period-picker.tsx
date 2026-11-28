@@ -63,7 +63,8 @@ export function PeriodPicker({ period, years, onChange }: Props) {
   };
 
   return (
-    <div className="glass flex flex-col gap-2 rounded-3xl p-2">
+    // Collée sous l'en-tête : on change de période sans remonter en haut de la page.
+    <div className="header-glass sticky top-[5.25rem] z-30 flex flex-col gap-2 rounded-3xl p-2">
       {/* Défilement horizontal sur téléphone plutôt qu'un retour à la ligne sur 4 rangées. */}
       <div role="group" aria-label="Période" className="flex gap-1 overflow-x-auto">
         {PRESETS.map((p) => (
@@ -109,7 +110,7 @@ export function PeriodPicker({ period, years, onChange }: Props) {
           className="flex flex-wrap items-end gap-2 px-2 pb-1 text-sm"
         >
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Du</span>
+            <span className="text-sm text-muted-foreground">Du</span>
             <input
               type="date"
               required
@@ -121,7 +122,7 @@ export function PeriodPicker({ period, years, onChange }: Props) {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Au</span>
+            <span className="text-sm text-muted-foreground">Au</span>
             <input
               type="date"
               required
