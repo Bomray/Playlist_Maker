@@ -109,6 +109,9 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
        migration 0005, photo Spotify `avatar_url` relue à l'activation), calcul SQL
        `lib/db/leaderboard.ts` (musique, « l'export fait foi », bornes envoyées par le navigateur
        dans son fuseau), indicateurs « historique partiel » / « durées estimées ».
+     - ✅ Retours : zoom de la courbe (`curve-window.ts` : boutons, pincement, Ctrl + molette,
+       barre de déplacement ; année sur l'axe), défilement sans barre avec fondu
+       (`use-scroll-fade.ts`), photo Spotify dans l'en-tête (relue par la collecte si absente).
      - 2. Profil d'un inscrit : chiffres et tops **complets** sur la période, compatibilité
           (artistes en commun). Jamais l'historique jour par jour.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,

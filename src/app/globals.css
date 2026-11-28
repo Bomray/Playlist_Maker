@@ -212,6 +212,35 @@
   animation: logo-bottom 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* Défilement horizontal sans barre (fondu sur le bord à défiler : voir use-scroll-fade.ts). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.fade-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+}
+.fade-left {
+  mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+}
+.fade-both {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 3rem,
+    #000 calc(100% - 3rem),
+    transparent
+  );
+}
+
+/* Barre fine aux couleurs du thème (calendrier jour par jour, qui défile vraiment). */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--viz-series) 60%, transparent) transparent;
+}
+
 /* Courbe d'évolution : elle se dessine de gauche à droite à l'affichage. */
 @keyframes curve-reveal {
   from {

@@ -1,4 +1,5 @@
 import { LogIn, LogOut } from "lucide-react";
+import { Avatar } from "@/components/social/avatar";
 import { readSpotifySession } from "@/providers/spotify/session";
 
 const PILL =
@@ -22,11 +23,10 @@ export async function AccountButton() {
   const name = session.displayName ?? "Compte Spotify";
   return (
     <form action="/api/auth/spotify/logout" method="post" className="flex items-center gap-1">
-      <span
-        className="hidden max-w-40 truncate text-sm text-muted-foreground lg:inline"
-        title={name}
-      >
-        {name}
+      {/* Qui est connecté : photo du profil Spotify (ou initiales) et nom sur grand écran. */}
+      <span className="flex items-center gap-2 pl-1" title={`Connecté : ${name}`}>
+        <Avatar name={name} url={session.avatarUrl} className="size-9 text-sm" />
+        <span className="hidden max-w-40 truncate text-sm font-medium lg:inline">{name}</span>
       </span>
       <button
         type="submit"

@@ -4,6 +4,7 @@ import { CalendarRange } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { cn } from "cn";
 import { dayKey, type Period, samePeriod } from "@/core/stats";
+import { useScrollFade } from "./use-scroll-fade";
 
 const PRESETS: { period: Period; label: string }[] = [
   { period: { kind: "today" }, label: "Aujourd'hui" },
@@ -52,6 +53,7 @@ interface Props {
 
 export function PeriodPicker({ period, years, onChange }: Props) {
   const [rangeOpen, setRangeOpen] = useState(period.kind === "range");
+  const [fadeRef, fadeClass] = useScrollFade<HTMLDivElement>();
   const today = dayKey(new Date());
   const firstDay = years.length > 0 ? `${years[0]}-01-01` : undefined;
   const [from, setFrom] = useState(period.kind === "range" ? period.from : today);
@@ -66,7 +68,12 @@ export function PeriodPicker({ period, years, onChange }: Props) {
     // Collée sous l'en-tête : on change de période sans remonter en haut de la page.
     <div className="header-glass sticky top-[5.25rem] z-30 flex flex-col gap-2 rounded-3xl p-2">
       {/* Défilement horizontal sur téléphone plutôt qu'un retour à la ligne sur 4 rangées. */}
-      <div role="group" aria-label="Période" className="flex gap-1 overflow-x-auto">
+      <div
+        ref={fadeRef}
+        role="group"
+        aria-label="Période"
+        className={cn("flex gap-1 overflow-x-auto", fadeClass)}
+      >
         {PRESETS.map((p) => (
           <Chip
             key={p.label}

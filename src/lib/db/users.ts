@@ -20,12 +20,13 @@ const UserRow = z.object({
   token_expires_at: z.union([z.date(), z.string()]).transform((v) => new Date(v)),
   scope: z.string(),
   collecting: z.boolean(),
+  avatar_url: z.string().nullable(),
 });
 
 export type User = z.infer<typeof UserRow>;
 
 const COLUMNS =
-  "id, spotify_user_id, display_name, access_token_enc, refresh_token_enc, token_expires_at, scope, collecting";
+  "id, spotify_user_id, display_name, access_token_enc, refresh_token_enc, token_expires_at, scope, collecting, avatar_url";
 
 function one(rows: Record<string, unknown>[]): User | null {
   return rows[0] ? UserRow.parse(rows[0]) : null;
@@ -73,6 +74,14 @@ export async function findUserById(db: Db, id: string): Promise<User | null> {
   // Un identifiant mal formé (cookie bricolé) ne doit pas faire échouer la requête SQL.
   if (!z.uuid().safeParse(id).success) return null;
   return one(await db.query(`SELECT ${COLUMNS} FROM users WHERE id = $1`, [id]));
+}
+
+/** Vrai si l'utilisateur n'a pas encore de photo enregistrée (comptes d'avant la photo). */
+export async function missingAvatar(db: Db, id: string): Promise<boolean> {
+  const rows = await db.query("SELECT avatar_url IS NULL AS missing FROM users WHERE id = $1", [
+    id,
+  ]);
+  return z.array(z.object({ missing: z.boolean() })).parse(rows)[0]?.missing ?? false;
 }
 
 /** Nom et photo à jour (au moment d'apparaître dans le classement). */

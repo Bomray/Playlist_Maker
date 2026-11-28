@@ -6,7 +6,8 @@ import type { Play } from "@/core/stats";
 import { type CollectTarget, collectTargets, recordCollect } from "@/lib/db/collect";
 import { importPlays } from "@/lib/db/history";
 import { fetchJson } from "@/lib/http";
-import { type AccountDeps, getValidAccessToken } from "./account";
+import { missingAvatar, updateProfile } from "@/lib/db/users";
+import { type AccountDeps, fetchProfile, getValidAccessToken } from "./account";
 
 const RecentlyPlayedSchema = z.object({
   items: z.array(
@@ -52,6 +53,21 @@ export function toPlays(items: z.infer<typeof RecentlyPlayedSchema>["items"]): P
   return plays;
 }
 
+/**
+ * Comptes connectés avant l'enregistrement de la photo : on la relit une fois (en-tête,
+ * classement). Facultatif : un échec ne fait pas échouer la collecte.
+ */
+async function refreshAvatar(deps: AccountDeps, userId: string, token: string): Promise<void> {
+  if (!(await missingAvatar(deps.db, userId))) return;
+  try {
+    const profile = await fetchProfile(token);
+    if (profile.avatarUrl) await updateProfile(deps.db, userId, profile);
+  } catch (e) {
+    if (!(e instanceof ProviderError)) throw e;
+    console.warn("Photo de profil non relue", e.message);
+  }
+}
+
 export interface CollectResult {
   userId: string;
   fetched: number;
@@ -85,6 +101,7 @@ export async function collectForUser(
       null,
     );
     await recordCollect(deps.db, target.id, { cursor: newest });
+    await refreshAvatar(deps, target.id, token);
     return { userId: target.id, fetched: plays.length, inserted, error: null };
   } catch (e) {
     // Une erreur de programmation doit rester visible dans les journaux du serveur.
