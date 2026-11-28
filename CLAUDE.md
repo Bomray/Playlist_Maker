@@ -104,6 +104,13 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
      interne à « / » par `history.pushState` (`lib/client-nav.ts`).
    - ✅ Images par la recherche Spotify seulement (`providers/spotify/image-search.ts`,
      `image-jobs.ts`), tâche horaire réduite à 1 min ; historique : mois et jours dans l'ordre du calendrier.
+   - Social (demandé le 28/11/2026, avant les notes) :
+     - ✅ 1. Classement (`/classement`) : accord `users.public_profile` (désactivé par défaut,
+       migration 0005, photo Spotify `avatar_url` relue à l'activation), calcul SQL
+       `lib/db/leaderboard.ts` (musique, « l'export fait foi », bornes envoyées par le navigateur
+       dans son fuseau), indicateurs « historique partiel » / « durées estimées ».
+     - 2. Profil d'un inscrit : chiffres et tops **complets** sur la période, compatibilité
+          (artistes en commun). Jamais l'historique jour par jour.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
      7 jours, mois, 6 mois, année, année précise, tout, plage libre) ; tops complets ; pages
      artiste, album et titre ; images sur titres, albums et artistes.
