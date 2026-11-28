@@ -9,7 +9,7 @@ function Tile({ value, label }: { value: string; label: string }) {
   return (
     <li className="flex flex-col rounded-2xl bg-background/50 px-3 py-2">
       <span className="font-heading text-xl font-semibold tabular-nums">{value}</span>
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
     </li>
   );
 }
@@ -43,7 +43,7 @@ export function KpiTiles({ stats, period }: { stats: Stats; period: Period }) {
         <Tile value={formatInt(music.activeDays)} label="jours d'écoute" />
       </ul>
       {(music.shortPlays > 0 || podcasts.msPlayed > 0) && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {music.shortPlays > 0 &&
             `${formatInt(music.shortPlays)} lectures de moins de 30 s (titres passés) comptent dans le temps mais pas dans les écoutes. `}
           {podcasts.msPlayed > 0 && (

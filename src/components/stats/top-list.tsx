@@ -39,7 +39,7 @@ export function Thumb({ entry, kind }: { entry: TopEntry; kind: ImageKind }) {
   return (
     <span
       aria-hidden
-      className={`relative size-10 shrink-0 overflow-hidden ${round ? "rounded-full" : "rounded-lg"}`}
+      className={`relative size-12 shrink-0 overflow-hidden ${round ? "rounded-full" : "rounded-lg"}`}
       style={{ background: gradientFor(entry.label) }}
     >
       <Artwork src={src} round={round} />
@@ -134,7 +134,7 @@ export function TopList({
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune écoute sur cette période.</p>
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col gap-3">
           {shown.map((e, i) => (
             <li key={e.key} className="flex items-center gap-3">
               <span className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
@@ -142,7 +142,7 @@ export function TopList({
               </span>
               <Thumb entry={e} kind={IMAGE_KIND[kind]} />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-3 text-sm">
+                <div className="flex items-baseline justify-between gap-3 text-base">
                   <span className="min-w-0 break-words">
                     <SelectionLink
                       selection={entrySelection(IMAGE_KIND[kind], e)}

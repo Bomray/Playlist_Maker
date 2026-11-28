@@ -39,7 +39,7 @@ export function PlaylistForm({ onSubmit }: { onSubmit: (url: string) => void }) 
           Convertir vers Spotify
         </Button>
       </div>
-      <p id={`${id}-help`} className="text-xs text-muted-foreground">
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
         Playlist Deezer ou YouTube Music publique (lien complet ou lien court partagé depuis
         l&apos;application), ou une de tes playlists Spotify.
       </p>

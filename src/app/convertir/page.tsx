@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Convertir une playlist" };
 
 export default function ConvertPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-8 sm:px-6 sm:pt-12">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 pt-8 sm:px-6 sm:pt-12">
       <PageIntro title="Convertir une playlist">
         Colle le lien d&apos;une playlist Deezer ou YouTube Music : Wavl retrouve chaque titre sur
         Spotify et crée la playlist sur ton compte.

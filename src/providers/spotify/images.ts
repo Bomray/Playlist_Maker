@@ -97,11 +97,10 @@ export async function fillImages(deps: FillDeps, budgetMs: number): Promise<Fill
     return true;
   };
 
-  while (clock.now() < deadline) {
-    const batch = await tracksToFill(deps.db, 50);
-    if (batch.length === 0) break;
+  /** Traite une liste ; renvoie `false` s'il faut arrêter le remplissage. */
+  const fillTracks = async (batch: Awaited<ReturnType<typeof tracksToFill>>) => {
     for (const track of batch) {
-      if (clock.now() >= deadline) return result;
+      if (clock.now() >= deadline) return false;
       const go = await attempt(
         async () => {
           const t = await get(`/tracks/${encodeURIComponent(track.spotifyId)}`, TrackSchema);
@@ -112,16 +111,15 @@ export async function fillImages(deps: FillDeps, budgetMs: number): Promise<Fill
         },
         () => saveTrackImage(deps.db, track, { imageUrl: null, artistSpotifyId: null }),
       );
-      if (!go) return result;
+      if (!go) return false;
       result.tracks++;
     }
-  }
+    return true;
+  };
 
-  while (clock.now() < deadline) {
-    const batch = await artistsToFill(deps.db, 50);
-    if (batch.length === 0) break;
+  const fillArtists = async (batch: Awaited<ReturnType<typeof artistsToFill>>) => {
     for (const artist of batch) {
-      if (clock.now() >= deadline) return result;
+      if (clock.now() >= deadline) return false;
       const go = await attempt(
         async () => {
           const a = await get(`/artists/${encodeURIComponent(artist.spotifyId)}`, ArtistSchema);
@@ -129,9 +127,20 @@ export async function fillImages(deps: FillDeps, budgetMs: number): Promise<Fill
         },
         () => saveArtistImage(deps.db, artist.name, null),
       );
-      if (!go) return result;
+      if (!go) return false;
       result.artists++;
     }
+    return true;
+  };
+
+  // Titres et artistes en alternance : après chaque lot de titres, les photos des artistes
+  // qu'ils ont fait découvrir. Sinon, avec ~9 000 titres, aucune photo avant plusieurs heures.
+  while (clock.now() < deadline) {
+    const tracks = await tracksToFill(deps.db, 50);
+    if (tracks.length > 0 && !(await fillTracks(tracks))) return result;
+    const artists = await artistsToFill(deps.db, 50);
+    if (artists.length > 0 && !(await fillArtists(artists))) return result;
+    if (tracks.length === 0 && artists.length === 0) break;
   }
   return result;
 }

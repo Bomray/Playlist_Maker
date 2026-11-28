@@ -141,7 +141,7 @@ export function EvolutionCurve({ points, step, unit }: Props) {
           style={at(shown)}
         />
       </div>
-      <div aria-hidden className="flex justify-between text-xs text-muted-foreground">
+      <div aria-hidden className="flex justify-between text-sm text-muted-foreground">
         <span>{pointLabel(points[0]!.key, step, false)}</span>
         {n > 2 && <span>{pointLabel(points[Math.floor((n - 1) / 2)]!.key, step, false)}</span>}
         <span>{pointLabel(points[n - 1]!.key, step, false)}</span>

@@ -22,7 +22,7 @@ export function Segmented<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex shrink-0 rounded-full bg-muted p-0.5 text-xs font-medium",
+        "inline-flex shrink-0 rounded-full bg-muted p-0.5 text-sm font-medium",
         className,
       )}
     >

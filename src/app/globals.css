@@ -126,6 +126,8 @@
   html {
     @apply font-sans;
     color-scheme: light;
+    /* 17 px au lieu de 16 : textes plus lisibles (tailles Tailwind en rem, tout suit). */
+    font-size: 106.25%;
   }
   html.dark {
     color-scheme: dark;

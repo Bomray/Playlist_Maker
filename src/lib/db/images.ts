@@ -56,9 +56,15 @@ export async function artistsToFill(
   limit: number,
 ): Promise<{ name: string; spotifyId: string }[]> {
   const rows = await db.query(
-    `SELECT name, spotify_id FROM artists
-     WHERE checked_at IS NULL AND spotify_id IS NOT NULL
-     ORDER BY name LIMIT $1`,
+    // Les plus écoutés d'abord, comme pour les titres.
+    `SELECT a.name, a.spotify_id
+     FROM artists a
+     LEFT JOIN tracks t ON t.artist = a.name
+     LEFT JOIN plays p ON p.track_id = t.id
+     WHERE a.checked_at IS NULL AND a.spotify_id IS NOT NULL
+     GROUP BY a.name, a.spotify_id
+     ORDER BY count(p.track_id) DESC, a.name
+     LIMIT $1`,
     [limit],
   );
   return z
