@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/env", () => ({ serverEnv: () => ({ CRON_SECRET: "secret-de-test-0123456789" }) }));
 vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
-vi.mock("@/providers/spotify/session", () => ({ spotifyAuthConfig: () => ({}) }));
+vi.mock("@/providers/spotify/app-token", () => ({ cachedAppToken: async () => "tok" }));
 const fillImages = vi.fn();
 vi.mock("@/providers/spotify/images", () => ({ fillImages }));
 

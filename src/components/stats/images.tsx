@@ -31,17 +31,40 @@ export type ImageSources = Pick<Stats, "topTracks" | "topArtists" | "topAlbums">
 /** Limite de la route par liste et par requête. */
 const CHUNK = 300;
 
-async function fetchImages(body: {
+interface ImageBody {
   tracks: { key: string; artist: string; title: string }[];
   artists: string[];
   albums: { key: string; artist: string; album: string }[];
-}): Promise<ImageMap | null> {
+}
+
+/** Nouvelles demandes tant que le serveur cherche encore des images (à la demande). */
+const MAX_ROUNDS = 12;
+
+/**
+ * Demande les images ; tant que le serveur répond `pending` (il en cherche encore chez
+ * Spotify), redemande celles qui manquent, en transmettant chaque réponse à `onImages`.
+ */
+async function fetchImages(
+  body: ImageBody,
+  onImages: (map: ImageMap) => void,
+  round = 0,
+): Promise<void> {
   const res = await fetch("/api/stats/images", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  return res.ok ? ((await res.json()) as ImageMap) : null;
+  if (!res.ok) return;
+  const data = (await res.json()) as ImageMap & { pending?: boolean };
+  onImages(data);
+  if (!data.pending || round + 1 >= MAX_ROUNDS) return;
+  const rest: ImageBody = {
+    tracks: body.tracks.filter((t) => !data.tracks[t.key]),
+    artists: body.artists.filter((a) => !data.artists[a]),
+    albums: body.albums.filter((a) => !data.albums[a.key]),
+  };
+  await new Promise((r) => setTimeout(r, 500));
+  await fetchImages(rest, onImages, round + 1);
 }
 
 export function ImagesProvider({
@@ -82,19 +105,13 @@ export function ImagesProvider({
     const rounds = Math.ceil(Math.max(tracks.length, artists.length, albums.length) / CHUNK);
     for (let i = 0; i < rounds; i++) {
       const part = <T,>(list: T[]) => list.slice(i * CHUNK, (i + 1) * CHUNK);
-      fetchImages({
-        tracks: part(tracks),
-        artists: part(artists),
-        albums: part(albums),
-      })
-        .then((map) => {
-          if (!map) return;
-          setImages((prev) => ({
-            tracks: { ...prev.tracks, ...map.tracks },
-            artists: { ...prev.artists, ...map.artists },
-            albums: { ...prev.albums, ...map.albums },
-          }));
-        })
+      fetchImages({ tracks: part(tracks), artists: part(artists), albums: part(albums) }, (map) =>
+        setImages((prev) => ({
+          tracks: { ...prev.tracks, ...map.tracks },
+          artists: { ...prev.artists, ...map.artists },
+          albums: { ...prev.albums, ...map.albums },
+        })),
+      )
         // Images facultatives : un échec laisse simplement les dégradés.
         .catch((e: unknown) => console.warn("Images indisponibles", e));
     }
