@@ -61,7 +61,7 @@ export interface StatsOptions {
   topLimit?: number;
 }
 
-interface LocalParts {
+export interface LocalParts {
   year: string;
   month: string;
   day: string;
@@ -79,7 +79,7 @@ const SLOT_MS = 15 * 60_000;
  * Les décalages sont des multiples de 15 min et changent sur ces mêmes tranches : on met
  * en cache le résultat par tranche de 15 min (bien moins d'appels à Intl qu'une par lecture).
  */
-function localPartsCache(timeZone: string): (t: number) => LocalParts {
+export function localPartsCache(timeZone: string): (t: number) => LocalParts {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",

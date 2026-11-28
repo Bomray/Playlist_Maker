@@ -17,7 +17,7 @@ import {
 } from "./selection-link";
 import { IMAGE_KIND, Thumb } from "./top-list";
 import { DurationToggle, useDurationUnit } from "./use-duration-unit";
-import type { TopsPage, TopsQuery } from "./use-stats";
+import type { TopsPage, TopsQuery } from "./stats-state";
 
 const PAGE = 50;
 const METRICS = [

@@ -243,3 +243,51 @@ test("tous les tops : onglets, recherche, tri", async ({ page }) => {
   await expect(tops.getByRole("listitem").first()).toContainText("Artiste test");
   await expect(tops.getByRole("listitem").first()).toContainText("5 écoutes");
 });
+
+test("historique : année → mois → jour, écoutes du plus récent au plus ancien", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel(/Dépose ton export Spotify/).setInputFiles({
+    name: "my_spotify_data.zip",
+    mimeType: "application/zip",
+    buffer: exportZip(),
+  });
+  await expect(page.getByRole("region", { name: "Chiffres clés" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("link", { name: /Historique/ })
+    .click();
+  await expect(page).toHaveURL(/\?historique/);
+  const history = page.getByRole("region", { name: /Historique/ });
+  // Le plus récent est ouvert : janvier 2025, dimanche 5 janvier (l'épisode du 6 est un podcast).
+  await expect(history).toContainText("2025");
+  await expect(history).toContainText("Janvier");
+  await expect(history.getByRole("listitem").first()).toContainText("Podcast");
+  // Ouvrir 2024 → mars → le 12 : une écoute de Titre A.
+  await history.getByText("2024", { exact: true }).click();
+  await history.getByText("Mars", { exact: true }).click();
+  await history.getByText(/Mardi 12 mars/).click();
+  await expect(history.getByRole("link", { name: "Titre A" })).toBeVisible();
+});
+
+test("revenir de Convertir garde les stats chargées", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel(/Dépose ton export Spotify/).setInputFiles({
+    name: "my_spotify_data.zip",
+    mimeType: "application/zip",
+    buffer: exportZip(),
+  });
+  const tiles = page.getByRole("region", { name: "Chiffres clés" });
+  await expect(tiles).toContainText("5écoutes", { timeout: 60_000 });
+  const nav = page.getByRole("navigation", { name: "Navigation principale" });
+  await nav.getByRole("link", { name: /Convertir/ }).click();
+  await expect(page).toHaveURL(/\/convertir/);
+  await nav.getByRole("link", { name: /Stats/ }).click();
+  // Sans rien redéposer : le worker et ses écoutes sont restés en mémoire.
+  await expect(tiles).toContainText("5écoutes");
+  await nav.getByRole("link", { name: /Tops/ }).click();
+  await expect(page.getByRole("region", { name: /Tous les tops/ })).toContainText("2 titres");
+});
