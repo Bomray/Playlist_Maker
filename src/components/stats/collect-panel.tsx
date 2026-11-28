@@ -105,7 +105,7 @@ export function CollectPanel({ onNewPlays }: { onNewPlays: () => void }) {
           ? "Enregistrement en cours…"
           : collecting
             ? "Activé : tes écoutes sont relevées toutes les heures."
-            : "Désactivé. Une fois activé, l'appli relève tes écoutes Spotify toutes les heures, même quand elle est fermée."}
+            : "Désactivé. Une fois activé, l'appli relève tes écoutes Spotify toutes les heures, même quand elle est fermée. Le premier relevé reprend les 50 dernières écoutes de ton compte, même antérieures à l'activation."}
       </p>
       {collecting && !saving && <NextCollection lastCollectedAt={lastCollectedAt} onPoll={poll} />}
       {lastError && collecting && <p className="text-destructive">{lastError}</p>}

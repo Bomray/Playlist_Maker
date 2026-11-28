@@ -190,3 +190,31 @@ describe("règle « l'export fait foi »", () => {
     expect((await historySummary(db, otherId)).plays).toBe(1);
   });
 });
+
+describe("deux exports Spotify qui se recouvrent", () => {
+  const extended = (iso: string) =>
+    play(iso, { title: "Lie", artist: "NF", uri: "spotify:track:lie", offlineTs: 0 });
+  // « Données du compte » : sans URI, fin tronquée à la minute.
+  const account = (iso: string) => play(iso, { title: "Lie", artist: "NF", uri: null });
+
+  it("données du compte importées après l'historique étendu : doublons ignorés", async () => {
+    await importPlays(db, userId, [extended("2025-03-01T10:00:42Z")], "import");
+    const inserted = await importPlays(
+      db,
+      userId,
+      [account("2025-03-01T10:00:00Z"), account("2025-07-01T10:00:00Z")],
+      "import",
+    );
+    expect(inserted).toBe(1); // seule l'écoute du 1er juillet est nouvelle
+    expect((await historySummary(db, userId)).plays).toBe(2);
+  });
+
+  it("historique étendu importé après les données du compte : il les remplace", async () => {
+    await importPlays(db, userId, [account("2025-03-01T10:00:00Z")], "import");
+    // Un autre utilisateur n'est pas touché.
+    await importPlays(db, otherId, [account("2025-03-01T10:00:00Z")], "import");
+    await importPlays(db, userId, [extended("2025-03-01T10:00:42Z")], "import");
+    expect((await historySummary(db, userId)).plays).toBe(1);
+    expect((await historySummary(db, otherId)).plays).toBe(1);
+  });
+});

@@ -112,11 +112,17 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
      - ✅ Retours : zoom de la courbe (`curve-window.ts` : boutons, pincement, Ctrl + molette,
        barre de déplacement ; année sur l'axe), défilement sans barre avec fondu
        (`use-scroll-fade.ts`), photo Spotify dans l'en-tête (relue par la collecte si absente).
+     - ✅ Doublons d'export : les « données du compte » (`StreamingHistory_music_*`, à la minute,
+       sans URI) ne comptent qu'au-delà de l'historique étendu (`core/stats/merge.ts` dans le
+       navigateur ; à l'enregistrement, même titre + artiste à 2 min près ; nettoyage par la
+       migration 0006). Worker en mémoire lié au compte (`owner`). Détail de l'historique
+       (`/api/stats/sources`).
      - 2. Profil d'un inscrit : chiffres et tops **complets** sur la période, compatibilité
           (artistes en commun). Jamais l'historique jour par jour.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
      7 jours, mois, 6 mois, année, année précise, tout, plage libre) ; tops complets ; pages
      artiste, album et titre ; images sur titres, albums et artistes.
+   - Plus tard : back-office (nombre d'utilisateurs, d'écoutes, d'artistes… en temps réel).
    - Ensuite : notes sur 10 (titre, album, artiste ; moyenne des titres ou note fixée),
      autres idées de fonctionnalités, puis génération de playlist par IA (clé payante ;
      corriger d'abord le score des sources sans durée, voir `spikes/RESULTS-2.md`).

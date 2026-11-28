@@ -1,7 +1,8 @@
 "use client";
 // Lien entre les stats affichées et le compte : enregistrer un export, ajouter un export
 // plus récent, ou supprimer l'historique enregistré.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { HistorySources } from "@/lib/db/history-sources";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatInt } from "./format";
 import type { UploadState } from "./stats-state";
@@ -92,6 +93,43 @@ export function AccountPanel(props: Props) {
   );
 }
 
+const dateFmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" });
+
+/** Détail de l'historique enregistré : ce qui vient de l'export et des relevés automatiques. */
+function SourcesDetail({ plays }: { plays: number }) {
+  const [sources, setSources] = useState<HistorySources | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/stats/sources", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<HistorySources>) : null))
+      .then((s) => alive && setSources(s))
+      .catch((e: unknown) => console.warn("Détail de l'historique indisponible", e));
+    return () => {
+      alive = false;
+    };
+  }, [plays]);
+  if (!sources) return null;
+  const { imported, collected, collectedHidden, importFrom, importTo } = sources;
+  return (
+    <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
+      <li>
+        {imported > 0 && importFrom !== null && importTo !== null
+          ? `${formatInt(imported)} écoutes venant de ton export Spotify, du ${dateFmt.format(importFrom)} au ${dateFmt.format(importTo)}.`
+          : "Aucun export importé : seules les écoutes relevées automatiquement sont comptées."}
+      </li>
+      {collected > 0 && (
+        <li>
+          {formatInt(collected - collectedHidden)} écoutes relevées automatiquement
+          {collectedHidden > 0 &&
+            ` (et ${formatInt(collectedHidden)} ignorées : déjà dans ton export, qui fait foi)`}
+          . Le premier relevé reprend les 50 dernières écoutes de ton compte Spotify, même
+          antérieures à ton inscription.
+        </li>
+      )}
+    </ul>
+  );
+}
+
 function SavedHistory({ plays, onAddExport, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +140,7 @@ function SavedHistory({ plays, onAddExport, onDelete }: Props) {
       <p>
         Historique enregistré dans ton compte : <strong>{formatInt(plays)} écoutes</strong>.
       </p>
+      <SourcesDetail plays={plays} />
       {!confirming ? (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={onAddExport}>

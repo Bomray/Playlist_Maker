@@ -148,6 +148,10 @@ test.describe.serial("connecté", () => {
     // Rechargement : l'historique vient maintenant du compte, sans redéposer le fichier.
     await page.reload();
     await expect(page.getByText("7 écoutes enregistrées")).toBeVisible({ timeout: 60_000 });
+    // Détail de l'historique : tout vient de l'export.
+    await expect(
+      page.getByText(/7 écoutes venant de ton export Spotify, du 10 mars 2024/),
+    ).toBeVisible();
     await expect(tiles).toContainText("5écoutes");
 
     await page.getByRole("button", { name: "Supprimer mes données d'écoute" }).click();

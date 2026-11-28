@@ -28,7 +28,7 @@ async function StatsForSession({ searchParams }: { searchParams: PageProps<"/">[
   return (
     <>
       <AuthErrorAlert message={authError} />
-      <StatsApp loggedIn={session !== null} />
+      <StatsApp userId={session?.userId ?? null} />
     </>
   );
 }
