@@ -1,17 +1,39 @@
 "use client";
+import { useEffect } from "react";
 // Écran des stats : dépôt de l'export → lecture (progression) → stats par période.
 import { Button } from "@/components/ui/button";
 import { AccountPanel } from "./account-panel";
 import { CollectPanel } from "./collect-panel";
 import { ExportDrop } from "./export-drop";
 import { formatInt } from "./format";
+import { DetailView } from "./detail-view";
+import { ImagesProvider } from "./images";
+import { useSelection, useTopsTab } from "./selection-link";
+import { TopsView } from "./tops-view";
 import { PeriodPicker } from "./period-picker";
 import { StatsDashboard } from "./stats-dashboard";
 import { useStats } from "./use-stats";
+import { ProgressBar } from "@/components/layout/progress-bar";
 
 export function StatsApp({ loggedIn }: { loggedIn: boolean }) {
-  const { state, load, loadAccount, selectPeriod, upload, deleteAccountData, reset } =
-    useStats(loggedIn);
+  const {
+    state,
+    load,
+    loadAccount,
+    selectPeriod,
+    showDetail,
+    requestTops,
+    upload,
+    deleteAccountData,
+    reset,
+  } = useStats(loggedIn);
+  const topsTab = useTopsTab();
+  // Page de détail ouverte d'après l'adresse (?artiste=…, ?album=…, ?titre=…).
+  const selection = useSelection();
+  const ready = state.phase === "ready";
+  useEffect(() => {
+    if (ready) showDetail(selection);
+  }, [ready, selection, showDetail]);
 
   const collect = loggedIn && state.phase !== "loading" && (
     <CollectPanel onNewPlays={loadAccount} />
@@ -58,11 +80,10 @@ export function StatsApp({ loggedIn }: { loggedIn: boolean }) {
         <h2 id="loading-title" className="text-lg font-semibold">
           {fromAccount ? "Chargement de ton historique…" : "Lecture de l'export…"}
         </h2>
-        <progress
-          className="h-2 w-full accent-primary"
+        <ProgressBar
           max={state.total || undefined}
           value={state.total ? state.done : undefined}
-          aria-label="Progression du chargement"
+          label="Progression du chargement"
         />
         <p aria-live="polite" className="text-sm text-muted-foreground">
           {state.total === null
@@ -97,7 +118,27 @@ export function StatsApp({ loggedIn }: { loggedIn: boolean }) {
 
       {collect}
       <PeriodPicker period={period} years={years} onChange={selectPeriod} />
-      <StatsDashboard stats={stats} period={period} />
+      <ImagesProvider stats={stats} enabled={loggedIn}>
+        {topsTab ? (
+          <TopsView
+            tab={topsTab}
+            period={period}
+            loggedIn={loggedIn}
+            version={stats}
+            requestTops={requestTops}
+          />
+        ) : state.detail ? (
+          <DetailView
+            selection={state.detail.selection}
+            stats={state.detail.stats}
+            main={stats}
+            period={period}
+            loggedIn={loggedIn}
+          />
+        ) : (
+          <StatsDashboard stats={stats} period={period} />
+        )}
+      </ImagesProvider>
 
       <AccountPanel
         loggedIn={loggedIn}

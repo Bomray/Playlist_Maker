@@ -68,7 +68,7 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
    - ✅ Spike images (`spikes/RESULTS-3.md`) : routes unitaires `/tracks/{id}` et
      `/artists/{id}` OK (~7 req/s sans 429), routes groupées `?ids=` en 403. Images à remplir
      en tâche de fond et à mettre en cache en base (adresses `i.scdn.co`).
-   - ⏭️ Refonte graphique, d'après la maquette finale choisie (artifact « Maquettes Playlist
+   - ✅ Refonte graphique, d'après la maquette finale choisie (artifact « Maquettes Playlist
      Maker », écrans `FIN-*`) : base « P » (aurore, verre dépoli, mosaïque de pochettes),
      **violet parme**, thème sombre et clair, logo « disque fendu B » (vinyle fendu par une
      onde en W), **minutes par défaut** avec bascule heures partout où une durée s'affiche,
@@ -82,10 +82,20 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
        préférence minutes / heures (`components/stats/use-duration-unit.tsx`, clé
        `wavl-duration-unit`), mosaïque des n°1 (dégradés en attendant les images), minuteur
        `core/stats/schedule.ts` (minute 17 UTC ; attente et rechargement si le relevé tarde).
-     - 3. Images : pochettes et photos Spotify remplies en tâche de fond, cache en base.
-     - 4. Pages artiste, album et titre : courbe d'évolution et calendrier jour par jour.
-     - 5. Tops complets : recherche, onglets titres / artistes / albums, chargement au défilement.
-     - 6. Conversion au nouveau style (pochettes qui se retournent quand un titre est trouvé).
+     - ✅ 3. Images : migration 0003 (`tracks.image_url`, table `artists`), remplissage par
+       `POST /api/cron/images` (2ᵉ étape de `collect.yml`, 4 min max, token d'application,
+       ~6 req/s, arrêt sur 429, les plus écoutés d'abord), lecture par `POST /api/stats/images`
+       (connecté), affichage `components/stats/images.tsx` (fondu sur le dégradé).
+     - ✅ 4. Pages artiste, album et titre : restent sur `/` (`?artiste=`, `?album=&de=`,
+       `?titre=&de=&uri=`, `core/stats/selection.ts`) avec `history.pushState` pour garder les
+       écoutes en mémoire ; le worker calcule une 2ᵉ série de stats filtrée (`target: "detail"`).
+       Rang, courbe et calendrier, titres / albums, moments ; même période que la page.
+     - ✅ 5. Tops complets (`/?tops=titres|artistes|albums`, `tops-view.tsx`) : classement complet
+       gardé dans le worker (`topLimit: Infinity`), pages de 50 au défilement, recherche sans
+       accents (`core/stats/search.ts`), tri écoutes / temps ; lien « Tous les tops ».
+     - ✅ 6. Conversion au nouveau style : `Track.artworkUrl` (Deezer, YouTube, Spotify), flux
+       enrichi (`tracks` dans « playlist », `item` dans « progress »), cartes qui se retournent
+       sur la pochette Spotify avec un badge trouvé / incertain / introuvable ; `ProgressBar`.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
      7 jours, mois, 6 mois, année, année précise, tout, plage libre) ; tops complets ; pages
      artiste, album et titre ; images sur titres, albums et artistes.
