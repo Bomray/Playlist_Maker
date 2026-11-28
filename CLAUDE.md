@@ -96,6 +96,12 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
      - ✅ 6. Conversion au nouveau style : `Track.artworkUrl` (Deezer, YouTube, Spotify), flux
        enrichi (`tracks` dans « playlist », `item` dans « progress »), cartes qui se retournent
        sur la pochette Spotify avec un badge trouvé / incertain / introuvable ; `ProgressBar`.
+   - ✅ Retours après mise en ligne : période collée sous l'en-tête, textes plus grands (base
+     17 px), images **à la demande** (`POST /api/stats/images` cherche ce qui manque à l'écran,
+     4 en parallèle, `pending` → la page redemande ; artistes par la recherche Spotify), worker
+     gardé en mémoire entre les pages (`worker-cache.ts`), onglets **Tops** et **Historique**
+     (`/?historique`, volets année → mois → jour, `core/stats/history.ts`) ; navigation
+     interne à « / » par `history.pushState` (`lib/client-nav.ts`).
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
      7 jours, mois, 6 mois, année, année précise, tout, plage libre) ; tops complets ; pages
      artiste, album et titre ; images sur titres, albums et artistes.

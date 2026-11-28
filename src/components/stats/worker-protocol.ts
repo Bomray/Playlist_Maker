@@ -1,5 +1,5 @@
 // Messages échangés entre la page de stats et son Web Worker.
-import type { RankedEntry, Selection, Stats, TopMetric } from "@/core/stats";
+import type { HistoryYear, Play, RankedEntry, Selection, Stats, TopMetric } from "@/core/stats";
 
 /** « main » : stats de la page ; « detail » : page d'un artiste, d'un album ou d'un titre. */
 export type StatsTarget = "main" | "detail";
@@ -7,6 +7,7 @@ export type StatsTarget = "main" | "detail";
 export type DataSource = "file" | "account";
 
 export type WorkerRequest =
+  | HistoryRequest
   /** Lire un export déposé (fichiers .zip ou .json). */
   | { type: "load"; files: File[] }
   /** Télécharger l'historique enregistré dans le compte. */
@@ -35,6 +36,11 @@ export type WorkerRequest =
       timeZone: string;
     };
 
+/** Historique : arbre des jours (période courante), puis écoutes d'un jour à la demande. */
+export type HistoryRequest =
+  | { type: "historyTree"; requestId: number; from?: number; to?: number; timeZone: string }
+  | { type: "historyDay"; requestId: number; day: string; timeZone: string };
+
 export type TopKind = "topTracks" | "topArtists" | "topAlbums";
 
 export type WorkerResponse =
@@ -53,4 +59,6 @@ export type WorkerResponse =
   | { type: "uploaded"; received: number; inserted: number }
   | { type: "stats"; target: StatsTarget; stats: Stats }
   | { type: "tops"; requestId: number; entries: RankedEntry[]; total: number }
+  | { type: "historyTree"; requestId: number; years: HistoryYear[] }
+  | { type: "historyDay"; requestId: number; plays: Play[] }
   | { type: "error"; message: string; during: "load" | "upload"; unauthorized: boolean };

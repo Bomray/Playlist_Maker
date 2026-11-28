@@ -1,7 +1,14 @@
 // Web Worker : lit l'export (ou télécharge l'historique enregistré) et calcule les stats hors
 // du fil principal, pour que la page reste fluide (~300 000 lectures pour un gros historique).
 // Les lectures restent en mémoire ici : changer de période ne relit rien.
-import { computeStats, type Play, rankAndSearch, type Stats } from "@/core/stats";
+import {
+  computeStats,
+  historyOfDay,
+  historyTree,
+  type Play,
+  rankAndSearch,
+  type Stats,
+} from "@/core/stats";
 import { downloadHistory, SyncError, uploadPlays } from "./account-sync";
 import { ExportReadError, readExport } from "./read-export";
 import type { DataSource, WorkerRequest, WorkerResponse } from "./worker-protocol";
@@ -84,6 +91,14 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     else if (msg.type === "loadAccount") await loadAccount();
     else if (msg.type === "upload") await upload();
     else if (msg.type === "tops") reply(tops(msg));
+    else if (msg.type === "historyTree")
+      reply({ type: "historyTree", requestId: msg.requestId, years: historyTree(plays, msg) });
+    else if (msg.type === "historyDay")
+      reply({
+        type: "historyDay",
+        requestId: msg.requestId,
+        plays: historyOfDay(plays, msg.day, msg.timeZone),
+      });
     else reply({ type: "stats", target: msg.target, stats: computeStats(plays, msg) });
   } catch (e) {
     reply(errorMessage(e, during));

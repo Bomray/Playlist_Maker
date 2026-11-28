@@ -35,3 +35,10 @@ export {
   type Selection,
 } from "./selection";
 export { normalizeSearch, rankAndSearch, type RankedEntry, type TopMetric } from "./search";
+export {
+  historyOfDay,
+  historyTree,
+  type HistoryDay,
+  type HistoryMonth,
+  type HistoryYear,
+} from "./history";

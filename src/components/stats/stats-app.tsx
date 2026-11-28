@@ -8,7 +8,8 @@ import { ExportDrop } from "./export-drop";
 import { formatInt } from "./format";
 import { DetailView } from "./detail-view";
 import { ImagesProvider } from "./images";
-import { useSelection, useTopsTab } from "./selection-link";
+import { HistoryView } from "./history-view";
+import { useHistoryView, useSelection, useTopsTab } from "./selection-link";
 import { TopsView } from "./tops-view";
 import { PeriodPicker } from "./period-picker";
 import { StatsDashboard } from "./stats-dashboard";
@@ -23,11 +24,14 @@ export function StatsApp({ loggedIn }: { loggedIn: boolean }) {
     selectPeriod,
     showDetail,
     requestTops,
+    requestHistory,
+    requestDay,
     upload,
     deleteAccountData,
     reset,
   } = useStats(loggedIn);
   const topsTab = useTopsTab();
+  const historyView = useHistoryView();
   // Page de détail ouverte d'après l'adresse (?artiste=…, ?album=…, ?titre=…).
   const selection = useSelection();
   const ready = state.phase === "ready";
@@ -119,7 +123,15 @@ export function StatsApp({ loggedIn }: { loggedIn: boolean }) {
       {collect}
       <PeriodPicker period={period} years={years} onChange={selectPeriod} />
       <ImagesProvider stats={stats} enabled={loggedIn}>
-        {topsTab ? (
+        {historyView ? (
+          <HistoryView
+            period={period}
+            loggedIn={loggedIn}
+            version={stats}
+            requestHistory={requestHistory}
+            requestDay={requestDay}
+          />
+        ) : topsTab ? (
           <TopsView
             tab={topsTab}
             period={period}

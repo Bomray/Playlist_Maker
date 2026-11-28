@@ -9,14 +9,14 @@ import { fetchJson } from "@/lib/http";
 import { type Clock, createRateLimiter, systemClock } from "@/lib/rate-limit";
 import { SPOTIFY_API } from "./api";
 
-const ImageSchema = z.object({ url: z.string(), width: z.number().nullish() });
+export const ImageSchema = z.object({ url: z.string(), width: z.number().nullish() });
 
-const TrackSchema = z.object({
+export const TrackSchema = z.object({
   artists: z.array(z.object({ id: z.string().nullish(), name: z.string() })),
   album: z.object({ images: z.array(ImageSchema) }),
 });
 
-const ArtistSchema = z.object({ images: z.array(ImageSchema) });
+export const ArtistSchema = z.object({ images: z.array(ImageSchema) });
 
 /**
  * La plus petite image d'au moins `min` px de large (sinon la plus grande) : assez nette pour
@@ -54,7 +54,7 @@ export interface FillResult {
 }
 
 /** Morceaux ou artistes qui n'existent plus chez Spotify : on note qu'il n'y a pas d'image. */
-const isMissing = (e: unknown) =>
+export const isMissing = (e: unknown) =>
   e instanceof ProviderError && (e.status === 404 || e.status === 400);
 
 /**

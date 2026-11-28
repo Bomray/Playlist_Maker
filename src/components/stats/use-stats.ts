@@ -3,73 +3,32 @@
 // enregistrement dans le compte et suppression.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  type HistoryYear,
   type Period,
   periodBounds,
+  type Play,
   type Selection,
-  type Stats,
-  type TopMetric,
 } from "@/core/stats";
-import type { DataSource, TopKind, WorkerRequest, WorkerResponse } from "./worker-protocol";
-
-export interface TopsQuery {
-  kind: TopKind;
-  metric: TopMetric;
-  query: string;
-  offset: number;
-  limit: number;
-}
-export type TopsPage = Extract<WorkerResponse, { type: "tops" }>;
-
-export type UploadState =
-  | { status: "idle" }
-  | { status: "sending"; sent: number; total: number }
-  | { status: "done"; received: number; inserted: number }
-  | { status: "error"; message: string };
-
-export type StatsState =
-  | {
-      phase: "idle";
-      error: string | null;
-      /** Connecté mais aucun historique enregistré : inviter à déposer puis enregistrer. */
-      accountEmpty: boolean;
-      /** Message de confirmation (ex. après suppression). */
-      notice: string | null;
-    }
-  | { phase: "loading"; source: DataSource; done: number; total: number | null }
-  | {
-      phase: "ready";
-      source: DataSource;
-      plays: number;
-      historyFiles: number;
-      skippedEntries: number;
-      years: number[];
-      period: Period;
-      stats: Stats | null;
-      /** Page de détail ouverte (artiste, album, titre) et ses stats sur la même période. */
-      detail: { selection: Selection; stats: Stats | null } | null;
-      upload: UploadState;
-    };
-
-const IDLE: Extract<StatsState, { phase: "idle" }> = {
-  phase: "idle",
-  error: null,
-  accountEmpty: false,
-  notice: null,
-};
+import { IDLE, ready, type StatsState, type TopsPage, type TopsQuery } from "./stats-state";
+import { forgetWorker, reusableWorker, workerCache } from "./worker-cache";
+import type { DataSource, WorkerRequest, WorkerResponse } from "./worker-protocol";
 
 export function useStats(loggedIn: boolean) {
-  // Connecté : on commence directement par charger l'historique enregistré.
-  const [state, setState] = useState<StatsState>(() =>
-    loggedIn ? { phase: "loading", source: "account", done: 0, total: null } : IDLE,
-  );
+  // Écoutes déjà chargées (retour sur la page) : prêt tout de suite. Sinon, connecté : on
+  // commence directement par charger l'historique enregistré.
+  const [state, setState] = useState<StatsState>(() => {
+    const loaded = reusableWorker(loggedIn) && workerCache.loaded;
+    if (loaded) return ready(loaded, workerCache.period);
+    return loggedIn ? { phase: "loading", source: "account", done: 0, total: null } : IDLE;
+  });
   const workerRef = useRef<Worker | null>(null);
   const timeZone = useRef(Intl.DateTimeFormat().resolvedOptions().timeZone);
   // Période gardée d'un chargement à l'autre (ex. rechargement après un relevé automatique).
   const send = (msg: WorkerRequest) => workerRef.current?.postMessage(msg);
-  const periodRef = useRef<Period>({ kind: "all" });
+  const periodRef = useRef<Period>(workerCache.period);
   const selectionRef = useRef<Selection | null>(null);
-  // Pages de tops demandées au worker, en attente de réponse.
-  const pendingTops = useRef(new Map<number, (page: TopsPage) => void>());
+  // Demandes au worker (tops, historique) en attente de réponse, par numéro.
+  const pending = useRef(new Map<number, (msg: WorkerResponse) => void>());
   const nextRequest = useRef(1);
 
   /** Demande les stats de la page (et du détail ouvert) pour la période courante. */
@@ -92,14 +51,11 @@ export function useStats(loggedIn: boolean) {
         case "loaded": {
           const { type, ...rest } = msg;
           void type;
+          workerCache.loaded = rest;
           setState({
-            phase: "ready",
-            ...rest,
-            period: periodRef.current,
-            stats: null,
+            ...ready(rest, periodRef.current),
             detail: selectionRef.current ? { selection: selectionRef.current, stats: null } : null,
-            upload: { status: "idle" },
-          });
+          } as StatsState);
           computeAll();
           break;
         }
@@ -114,8 +70,10 @@ export function useStats(loggedIn: boolean) {
           });
           break;
         case "tops":
-          pendingTops.current.get(msg.requestId)?.(msg);
-          pendingTops.current.delete(msg.requestId);
+        case "historyTree":
+        case "historyDay":
+          pending.current.get(msg.requestId)?.(msg);
+          pending.current.delete(msg.requestId);
           break;
         case "uploadProgress":
           setState((s) =>
@@ -146,23 +104,33 @@ export function useStats(loggedIn: boolean) {
   );
 
   /** Démarre un worker vide et lui envoie une première demande (sans toucher à l'état). */
-  const spawn = useCallback(
-    (first: WorkerRequest) => {
-      workerRef.current?.terminate();
-      // Syntaxe reconnue par Turbopack/webpack : le worker est compilé comme un fichier à part.
-      const worker = new Worker(new URL("./stats.worker.ts", import.meta.url), { type: "module" });
+  /** Branche les réponses d'un worker sur ce composant. */
+  const attach = useCallback(
+    (worker: Worker) => {
       workerRef.current = worker;
       worker.onmessage = (event: MessageEvent<WorkerResponse>) => onMessage(event.data);
       worker.onerror = (e) => {
         console.error("Worker de stats arrêté", e);
+        forgetWorker();
         setState({
           ...IDLE,
           error: "Le traitement a échoué (mémoire insuffisante ?). Réessaie sur un ordinateur.",
         });
       };
-      worker.postMessage(first);
     },
     [onMessage],
+  );
+
+  const spawn = useCallback(
+    (first: WorkerRequest) => {
+      forgetWorker();
+      // Syntaxe reconnue par Turbopack/webpack : le worker est compilé comme un fichier à part.
+      const worker = new Worker(new URL("./stats.worker.ts", import.meta.url), { type: "module" });
+      Object.assign(workerCache, { worker, loggedIn, loaded: null });
+      attach(worker);
+      worker.postMessage(first);
+    },
+    [attach, loggedIn],
   );
 
   const start = useCallback(
@@ -177,14 +145,24 @@ export function useStats(loggedIn: boolean) {
   const loadAccount = useCallback(() => start({ type: "loadAccount" }, "account"), [start]);
 
   // Connecté : l'état initial est déjà « chargement », il suffit de lancer le worker.
+  // Retour sur la page : on rebranche le worker gardé en mémoire et on recalcule.
   useEffect(() => {
-    if (loggedIn) spawn({ type: "loadAccount" });
-    return () => workerRef.current?.terminate();
-  }, [loggedIn, spawn]);
+    const kept = reusableWorker(loggedIn);
+    if (kept) {
+      attach(kept);
+      computeAll();
+    } else if (loggedIn) spawn({ type: "loadAccount" });
+    else forgetWorker();
+    // En quittant la page, le worker reste en mémoire (sans destinataire) pour le retour.
+    return () => {
+      if (workerRef.current) workerRef.current.onmessage = null;
+    };
+  }, [loggedIn, spawn, attach, computeAll]);
 
   const selectPeriod = useCallback(
     (period: Period) => {
       periodRef.current = period;
+      workerCache.period = period;
       setState((s) =>
         s.phase === "ready"
           ? { ...s, period, detail: s.detail && { ...s.detail, stats: null } }
@@ -217,7 +195,7 @@ export function useStats(loggedIn: boolean) {
     (q: TopsQuery) =>
       new Promise<TopsPage>((resolve) => {
         const requestId = nextRequest.current++;
-        pendingTops.current.set(requestId, resolve);
+        pending.current.set(requestId, (msg) => msg.type === "tops" && resolve(msg));
         send({
           type: "tops",
           requestId,
@@ -225,6 +203,31 @@ export function useStats(loggedIn: boolean) {
           ...periodBounds(periodRef.current),
           ...q,
         });
+      }),
+    [],
+  );
+
+  /** Historique de la période courante : arbre des jours, puis écoutes d'un jour. */
+  const requestHistory = useCallback(
+    () =>
+      new Promise<HistoryYear[]>((resolve) => {
+        const requestId = nextRequest.current++;
+        pending.current.set(requestId, (m) => m.type === "historyTree" && resolve(m.years));
+        send({
+          type: "historyTree",
+          requestId,
+          timeZone: timeZone.current,
+          ...periodBounds(periodRef.current),
+        });
+      }),
+    [],
+  );
+  const requestDay = useCallback(
+    (day: string) =>
+      new Promise<Play[]>((resolve) => {
+        const requestId = nextRequest.current++;
+        pending.current.set(requestId, (m) => m.type === "historyDay" && resolve(m.plays));
+        send({ type: "historyDay", requestId, day, timeZone: timeZone.current });
       }),
     [],
   );
@@ -241,7 +244,7 @@ export function useStats(loggedIn: boolean) {
     const res = await fetch("/api/stats/history", { method: "DELETE" }).catch(() => null);
     if (!res?.ok) return "La suppression a échoué. Réessaie.";
     const { deleted } = (await res.json()) as { deleted: number };
-    workerRef.current?.terminate();
+    forgetWorker();
     workerRef.current = null;
     setState({
       ...IDLE,
@@ -252,7 +255,7 @@ export function useStats(loggedIn: boolean) {
   }, []);
 
   const reset = useCallback(() => {
-    workerRef.current?.terminate();
+    forgetWorker();
     workerRef.current = null;
     setState(IDLE);
   }, []);
@@ -264,6 +267,8 @@ export function useStats(loggedIn: boolean) {
     selectPeriod,
     showDetail,
     requestTops,
+    requestHistory,
+    requestDay,
     upload,
     deleteAccountData,
     reset,

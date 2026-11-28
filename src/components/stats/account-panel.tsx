@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatInt } from "./format";
-import type { UploadState } from "./use-stats";
+import type { UploadState } from "./stats-state";
 import type { DataSource } from "./worker-protocol";
 import { ProgressBar } from "@/components/layout/progress-bar";
 

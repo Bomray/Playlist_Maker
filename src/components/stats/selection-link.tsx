@@ -10,6 +10,7 @@ import {
   selectionToParams,
   type TopEntry,
 } from "@/core/stats";
+import { navigate } from "@/lib/client-nav";
 import type { ImageKind } from "./images";
 
 export function useSelection(): Selection | null {
@@ -36,12 +37,6 @@ export function entrySelection(kind: ImageKind, e: TopEntry): Selection {
     title: e.label,
     uri: e.key.startsWith("spotify:") ? e.key : null,
   };
-}
-
-/** Navigation sans rechargement vers une autre vue de « / » (détail, tops complets). */
-export function navigate(href: string): void {
-  window.history.pushState(null, "", href);
-  window.scrollTo({ top: 0 });
 }
 
 /**
@@ -97,3 +92,7 @@ export function useTopsTab(): TopsTab | null {
 }
 
 export const topsHref = (tab: TopsTab) => `/?tops=${tab}`;
+
+export function useHistoryView(): boolean {
+  return useSearchParams().has("historique");
+}
