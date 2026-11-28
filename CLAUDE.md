@@ -117,6 +117,11 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
        navigateur ; à l'enregistrement, même titre + artiste à 2 min près ; nettoyage par la
        migration 0006). Worker en mémoire lié au compte (`owner`). Détail de l'historique
        (`/api/stats/sources`).
+     - ✅ Import en tâche de fond : le navigateur lit le zip, envoie les écoutes réduites en
+       morceaux gzip de 40 000 (`uploadInBackground`, `/api/stats/import-jobs`, migration 0007),
+       puis peut être fermé ; le serveur enregistre par passages de 4 min (`after()`,
+       `lib/import-runner.ts`) qui se relancent (`/run`, `CRON_SECRET`), la collecte horaire
+       reprend les imports abandonnés. Ancien envoi par lots gardé si pas de CompressionStream.
      - 2. Profil d'un inscrit : chiffres et tops **complets** sur la période, compatibilité
           (artistes en commun). Jamais l'historique jour par jour.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,

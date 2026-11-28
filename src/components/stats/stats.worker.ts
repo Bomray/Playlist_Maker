@@ -9,7 +9,7 @@ import {
   rankAndSearch,
   type Stats,
 } from "@/core/stats";
-import { downloadHistory, SyncError, uploadPlays } from "./account-sync";
+import { downloadHistory, SyncError, uploadInBackground, uploadPlays } from "./account-sync";
 import { ExportReadError, readExport } from "./read-export";
 import type { DataSource, WorkerRequest, WorkerResponse } from "./worker-protocol";
 
@@ -60,10 +60,19 @@ async function loadAccount(): Promise<void> {
 }
 
 async function upload(): Promise<void> {
-  const result = await uploadPlays(plays, (sent, total, inserted) =>
-    reply({ type: "uploadProgress", sent, total, inserted }),
+  // Navigateur trop ancien pour compresser (pas de CompressionStream) : ancien envoi par lots,
+  // page ouverte jusqu'au bout. Sinon : quelques morceaux, puis le serveur prend le relais.
+  if (typeof CompressionStream === "undefined") {
+    const result = await uploadPlays(plays, (sent, total, inserted) =>
+      reply({ type: "uploadProgress", sent, total, inserted }),
+    );
+    reply({ type: "uploaded", ...result });
+    return;
+  }
+  const { jobId } = await uploadInBackground(plays, (sent, total) =>
+    reply({ type: "uploadProgress", sent, total, inserted: 0 }),
   );
-  reply({ type: "uploaded", ...result });
+  reply({ type: "queued", jobId });
 }
 
 function errorMessage(e: unknown, during: "load" | "upload"): WorkerResponse {

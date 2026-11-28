@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Play } from "@/core/stats";
 import { ndjsonLine } from "@/lib/ndjson";
 import type { HistoryEvent } from "@/lib/stats-sync";
-import { downloadHistory, SyncError, uploadPlays } from "./account-sync";
+import { downloadHistory, SyncError, uploadInBackground, uploadPlays } from "./account-sync";
 
 function ndjson(events: HistoryEvent[], status = 200) {
   return new Response(events.map(ndjsonLine).join(""), { status });
@@ -127,5 +127,41 @@ describe("uploadPlays", () => {
       message: "Lot d'écoutes invalide",
     });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("uploadInBackground", () => {
+  it("crée l'import, envoie un morceau compressé, puis le lance", async () => {
+    const calls: { url: string; method: string; type: string | null; body: unknown }[] = [];
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      calls.push({
+        url: String(url),
+        method: init?.method ?? "GET",
+        type: headers.get("content-type"),
+        body: init?.body,
+      });
+      if (String(url) === "/api/stats/import-jobs")
+        return new Response(JSON.stringify({ id: "job-1" }));
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    const onProgress = vi.fn();
+
+    expect(await uploadInBackground([play(1), play(2)], onProgress, fetchImpl)).toEqual({
+      jobId: "job-1",
+    });
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      "POST /api/stats/import-jobs",
+      "PUT /api/stats/import-jobs/job-1/chunks/0",
+      "POST /api/stats/import-jobs/job-1/start",
+    ]);
+    expect(JSON.parse(calls[0]!.body as string)).toEqual({ total: 2, chunks: 1 });
+    expect(calls[1]!.type).toBe("application/gzip");
+    // Le morceau est bien du JSON gzip des écoutes.
+    const raw = await new Response(
+      new Blob([calls[1]!.body as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip")),
+    ).text();
+    expect(JSON.parse(raw)).toHaveLength(2);
+    expect(onProgress).toHaveBeenLastCalledWith(2, 2);
   });
 });
