@@ -23,17 +23,33 @@ const plays = [
 const paris = { timeZone: "Europe/Paris" };
 
 describe("historique", () => {
-  it("arbre année → mois → jour, du plus récent au plus ancien, dans le fuseau local", () => {
+  it("arbre année → mois → jour dans le fuseau local, mois et jours dans l'ordre", () => {
     const tree = historyTree(plays, paris);
     expect(tree.map((y) => [y.key, y.plays])).toEqual([
       ["2025", 3],
       ["2024", 1],
     ]);
     expect(tree[0]!.months.map((m) => [m.key, m.plays, m.msPlayed])).toEqual([
-      ["2025-02", 1, 120_000],
       ["2025-01", 2, 120_000],
+      ["2025-02", 1, 120_000],
     ]);
-    expect(tree[0]!.months[1]!.days).toEqual([{ key: "2025-01-01", plays: 2, msPlayed: 120_000 }]);
+    expect(tree[0]!.months[0]!.days).toEqual([{ key: "2025-01-01", plays: 2, msPlayed: 120_000 }]);
+  });
+
+  it("jours d'un mois du 1er au dernier", () => {
+    const tree = historyTree(
+      [
+        play("2025-03-20T10:00:00Z", "X"),
+        play("2025-03-02T10:00:00Z", "Y"),
+        play("2025-03-11T10:00:00Z", "Z"),
+      ],
+      paris,
+    );
+    expect(tree[0]!.months[0]!.days.map((d) => d.key)).toEqual([
+      "2025-03-02",
+      "2025-03-11",
+      "2025-03-20",
+    ]);
   });
 
   it("respecte la période", () => {

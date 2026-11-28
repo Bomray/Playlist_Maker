@@ -1,5 +1,5 @@
 "use client";
-// Historique : volets Année → Mois → Jour (le plus récent d'abord) ; un jour ouvert montre
+// Historique : volets Année (la plus récente d'abord) → Mois (janvier à décembre) → Jour (1er au dernier) ; un jour ouvert montre
 // ses écoutes, de la plus récente à la plus ancienne. Les écoutes d'un jour sont demandées
 // au worker à l'ouverture du volet (des centaines de milliers d'écoutes au total).
 import { ChevronRight } from "lucide-react";
@@ -144,9 +144,9 @@ export function HistoryView({ period, loggedIn, version, requestHistory, request
     requestHistory().then((y) => {
       if (!alive) return;
       setYears(y);
-      // Le plus récent ouvert d'emblée : année, mois et jour.
-      const first = y[0]?.months[0];
-      setOpen(new Set(first ? [y[0]!.key, first.key, first.days[0]!.key] : []));
+      // Le plus récent ouvert d'emblée : année, puis dernier mois et dernier jour de la liste.
+      const latest = y[0]?.months.at(-1);
+      setOpen(new Set(latest ? [y[0]!.key, latest.key, latest.days.at(-1)!.key] : []));
     });
     return () => {
       alive = false;

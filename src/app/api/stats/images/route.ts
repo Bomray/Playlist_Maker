@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { findImages } from "@/lib/db/images";
-import { findMissing } from "@/lib/db/images-missing";
+import { findMissing, type MissingImages } from "@/lib/db/images-missing";
 import { cachedAppToken } from "@/providers/spotify/app-token";
 import { fillMissing } from "@/providers/spotify/images-on-demand";
 import { httpStatusFor, toUserError } from "@/lib/user-error";
@@ -18,6 +18,8 @@ const PER_REQUEST = 20;
 const BUDGET_MS = 6_000;
 
 export const maxDuration = 30;
+
+const count = (m: MissingImages) => m.tracks.length + m.albums.length + m.artists.length;
 
 const BodySchema = z.object({
   tracks: z.array(z.object({ key: text, artist: text, title: text })).max(MAX),
@@ -38,22 +40,24 @@ export async function POST(request: Request): Promise<Response> {
     const req = parsed.data;
     let found = await findImages(db, req);
     // Remplissage à la demande : ce qui manque à l'écran est cherché tout de suite.
-    let missing = await findMissing(db, req, found, PER_REQUEST);
-    if (missing.tracks.length + missing.artists.length > 0) {
-      const { rateLimited } = await fillMissing(
+    const missing = await findMissing(db, req, found, PER_REQUEST);
+    let pending = false;
+    if (count(missing) > 0) {
+      const { blocked } = await fillMissing(
         { db, getToken: cachedAppToken },
         missing,
         BUDGET_MS,
       ).catch((e: unknown) => {
         // Images facultatives : on renvoie ce qu'on a (token indisponible, Spotify en panne…).
         console.warn("Images à la demande impossibles", e);
-        return { rateLimited: true };
+        return { blocked: true };
       });
       found = await findImages(db, req);
-      missing = rateLimited ? { tracks: [], artists: [] } : await findMissing(db, req, found, 1);
+      // Bloqué (quota) : inutile que la page redemande tout de suite.
+      pending = !blocked && count(await findMissing(db, req, found, 1)) > 0;
     }
     // `pending` : il reste des images à chercher, la page redemandera dans un instant.
-    return Response.json({ ...found, pending: missing.tracks.length + missing.artists.length > 0 });
+    return Response.json({ ...found, pending });
   } catch (e) {
     const error = toUserError(e);
     return Response.json({ error }, { status: httpStatusFor(error.kind) });
