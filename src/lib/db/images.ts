@@ -5,18 +5,26 @@ import type { Db } from "./types";
 
 export interface TrackToFill {
   id: number;
-  /** Identifiant Spotify du morceau (fin de l'URI « spotify:track:… »). */
-  spotifyId: string;
+  /** URI Spotify (« spotify:track:… ») : permet de reconnaître le bon résultat de recherche. */
+  uri: string;
+  title: string;
   artist: string;
 }
 
+export const TrackRow = z.object({
+  id: z.coerce.number(),
+  uri: z.string(),
+  title: z.string(),
+  artist: z.string(),
+});
+
 /**
  * Morceaux Spotify pas encore cherchés, les plus écoutés d'abord : avec un gros historique,
- * le remplissage prend plusieurs heures, autant commencer par ce qui s'affiche dans les tops.
+ * le remplissage prend du temps, autant commencer par ce qui s'affiche dans les tops.
  */
 export async function tracksToFill(db: Db, limit: number): Promise<TrackToFill[]> {
   const rows = await db.query(
-    `SELECT t.id, t.uri, t.artist
+    `SELECT t.id, t.uri, t.title, t.artist
      FROM tracks t
      LEFT JOIN plays p ON p.track_id = t.id
      WHERE t.images_checked_at IS NULL AND t.kind = 'music' AND t.uri LIKE 'spotify:track:%'
@@ -25,13 +33,10 @@ export async function tracksToFill(db: Db, limit: number): Promise<TrackToFill[]
      LIMIT $1`,
     [limit],
   );
-  return z
-    .array(z.object({ id: z.coerce.number(), uri: z.string(), artist: z.string() }))
-    .parse(rows)
-    .map((r) => ({ id: r.id, spotifyId: r.uri.slice("spotify:track:".length), artist: r.artist }));
+  return z.array(TrackRow).parse(rows);
 }
 
-/** Résultat de la recherche d'un morceau (`null` partout si Spotify ne le connaît pas). */
+/** Résultat de la recherche d'un morceau (`null` partout si rien de sûr n'a été trouvé). */
 export async function saveTrackImage(
   db: Db,
   track: TrackToFill,
@@ -51,37 +56,60 @@ export async function saveTrackImage(
   }
 }
 
-export async function artistsToFill(
-  db: Db,
-  limit: number,
-): Promise<{ name: string; spotifyId: string }[]> {
+export interface ArtistToFill {
+  name: string;
+  /** Identifiant donné par un morceau, pour reconnaître le bon résultat de recherche. */
+  spotifyId: string | null;
+}
+
+/** Artistes jamais cherchés, les plus écoutés d'abord. */
+export async function artistsToFill(db: Db, limit: number): Promise<ArtistToFill[]> {
   const rows = await db.query(
-    // Les plus écoutés d'abord, comme pour les titres.
-    `SELECT a.name, a.spotify_id
-     FROM artists a
-     LEFT JOIN tracks t ON t.artist = a.name
-     LEFT JOIN plays p ON p.track_id = t.id
-     WHERE a.checked_at IS NULL AND a.spotify_id IS NOT NULL
-     GROUP BY a.name, a.spotify_id
-     ORDER BY count(p.track_id) DESC, a.name
+    `SELECT t.artist AS name, a.spotify_id
+     FROM tracks t
+     JOIN plays p ON p.track_id = t.id
+     LEFT JOIN artists a ON a.name = t.artist
+     WHERE t.kind = 'music' AND a.checked_at IS NULL
+     GROUP BY t.artist, a.spotify_id
+     ORDER BY count(*) DESC, t.artist
      LIMIT $1`,
     [limit],
   );
   return z
-    .array(z.object({ name: z.string(), spotify_id: z.string() }))
+    .array(z.object({ name: z.string(), spotify_id: z.string().nullable() }))
     .parse(rows)
     .map((r) => ({ name: r.name, spotifyId: r.spotify_id }));
 }
 
-export async function saveArtistImage(
+/** Résultat de la recherche d'un artiste (`null` : rien de sûr trouvé, on ne recommence pas). */
+export async function saveArtist(
   db: Db,
   name: string,
+  found: { spotifyId: string; imageUrl: string | null } | null,
+): Promise<void> {
+  await db.query(
+    `INSERT INTO artists (name, spotify_id, image_url, checked_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (name) DO UPDATE SET
+       spotify_id = COALESCE(EXCLUDED.spotify_id, artists.spotify_id),
+       image_url = EXCLUDED.image_url,
+       checked_at = now()`,
+    [name, found?.spotifyId ?? null, found?.imageUrl ?? null],
+  );
+}
+
+/** Pochette d'un album, posée sur ses morceaux qui n'en ont pas encore. */
+export async function saveAlbumImage(
+  db: Db,
+  artist: string,
+  album: string,
   imageUrl: string | null,
 ): Promise<void> {
-  await db.query(`UPDATE artists SET image_url = $2, checked_at = now() WHERE name = $1`, [
-    name,
-    imageUrl,
-  ]);
+  await db.query(
+    `UPDATE tracks SET image_url = COALESCE(image_url, $3),
+       images_checked_at = COALESCE(images_checked_at, now())
+     WHERE artist = $1 AND album = $2 AND image_url IS NULL`,
+    [artist, album, imageUrl],
+  );
 }
 
 export interface ImageRequest {

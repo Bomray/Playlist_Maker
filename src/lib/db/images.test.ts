@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Play } from "@/core/stats";
 import { importPlays } from "./history";
-import { artistsToFill, findImages, saveArtistImage, saveTrackImage, tracksToFill } from "./images";
+import {
+  artistsToFill,
+  findImages,
+  saveAlbumImage,
+  saveArtist,
+  saveTrackImage,
+  tracksToFill,
+} from "./images";
 import { createTestDb } from "./test-db";
 import { upsertUser } from "./users";
 
@@ -46,10 +53,15 @@ afterEach(() => db.close());
 describe("images en base", () => {
   it("à remplir : morceaux Spotify, les plus écoutés d'abord", async () => {
     const todo = await tracksToFill(db, 10);
-    expect(todo.map((t) => t.spotifyId)).toEqual(["tube", "rare"]);
+    expect(todo.map((t) => [t.uri, t.title])).toEqual([
+      ["spotify:track:tube", "Tube"],
+      ["spotify:track:rare", "Rare"],
+    ]);
   });
 
   it("une fois cherché, un morceau n'est plus à remplir, même sans image", async () => {
+    // Artiste jamais cherché : à remplir, sans identifiant connu.
+    expect(await artistsToFill(db, 10)).toEqual([{ name: "Artiste", spotifyId: null }]);
     const [tube, rare] = await tracksToFill(db, 10);
     await saveTrackImage(db, tube!, {
       imageUrl: "https://i.scdn.co/image/tube",
@@ -59,7 +71,10 @@ describe("images en base", () => {
     expect(await tracksToFill(db, 10)).toEqual([]);
 
     expect(await artistsToFill(db, 10)).toEqual([{ name: "Artiste", spotifyId: "art1" }]);
-    await saveArtistImage(db, "Artiste", "https://i.scdn.co/image/artiste");
+    await saveArtist(db, "Artiste", {
+      spotifyId: "art1",
+      imageUrl: "https://i.scdn.co/image/artiste",
+    });
     expect(await artistsToFill(db, 10)).toEqual([]);
   });
 
@@ -69,7 +84,10 @@ describe("images en base", () => {
       imageUrl: "https://i.scdn.co/image/tube",
       artistSpotifyId: "art1",
     });
-    await saveArtistImage(db, "Artiste", "https://i.scdn.co/image/artiste");
+    await saveArtist(db, "Artiste", {
+      spotifyId: "art1",
+      imageUrl: "https://i.scdn.co/image/artiste",
+    });
 
     const images = await findImages(db, {
       tracks: [
@@ -97,5 +115,17 @@ describe("images en base", () => {
       artists: {},
       albums: {},
     });
+  });
+
+  it("pochette d'album posée sur ses morceaux sans image", async () => {
+    await saveAlbumImage(db, "Artiste", "Album", "https://i.scdn.co/image/album");
+    // « Sans URI » est aussi sur l'album : marqué comme cherché lui aussi.
+    expect(await tracksToFill(db, 10)).toEqual([]);
+    const images = await findImages(db, {
+      tracks: [{ key: "spotify:track:rare", artist: "Artiste", title: "Rare" }],
+      artists: [],
+      albums: [],
+    });
+    expect(images.tracks["spotify:track:rare"]).toBe("https://i.scdn.co/image/album");
   });
 });

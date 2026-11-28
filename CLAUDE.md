@@ -102,6 +102,8 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
      gardé en mémoire entre les pages (`worker-cache.ts`), onglets **Tops** et **Historique**
      (`/?historique`, volets année → mois → jour, `core/stats/history.ts`) ; navigation
      interne à « / » par `history.pushState` (`lib/client-nav.ts`).
+   - ✅ Images par la recherche Spotify seulement (`providers/spotify/image-search.ts`,
+     `image-jobs.ts`), tâche horaire réduite à 1 min ; historique : mois de janvier à décembre.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
      7 jours, mois, 6 mois, année, année précise, tout, plage libre) ; tops complets ; pages
      artiste, album et titre ; images sur titres, albums et artistes.
@@ -192,6 +194,10 @@ Ordre V1 : **Deezer (source) → Spotify (destination)**.
   (ou collaboratives) ; un lien public quelconque renvoie une erreur typée « playlist non
   accessible », et les playlists créées par Spotify (éditoriales, Daily Mix…) répondent 404.
   Development Mode : 5 utilisateurs max. Ne pas supposer qu'un endpoint fonctionne : vérifier.
+  **Quota journalier sur les routes de catalogue** (`/tracks/{id}`, `/artists/{id}`, `/albums/{id}`) :
+  dépassé le 28/11/2026 → 429 `QUOTA_EXCEEDED`, `Retry-After` ≈ 22 h. Les images passent donc
+  par **`/search`** (non concerné, images incluses) ; un 429 long est mémorisé en base
+  (`api_blocks`, migration 0004) et respecté par toutes les requêtes.
 - **YouTube Music** : **source** via l'**API officielle YouTube Data v3** (les playlists YT Music
   sont des playlists YouTube), avec la clé développeur `YOUTUBE_API_KEY` envoyée en en-tête
   `X-goog-api-key` (facultative : sans elle, « non configuré »). Lecture vérifiée 11/11

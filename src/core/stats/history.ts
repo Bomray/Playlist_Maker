@@ -1,4 +1,5 @@
-// Historique jour par jour : arbre Année → Mois → Jour (le plus récent d'abord) et écoutes
+// Historique jour par jour : arbre Année (la plus récente d'abord) → Mois (janvier à
+// décembre) → Jour (le plus récent d'abord), et écoutes
 // d'un jour, de la plus récente à la plus ancienne (logique pure).
 import { localPartsCache } from "./aggregate";
 import type { Play } from "./parse";
@@ -32,7 +33,7 @@ export interface HistoryOptions {
 const inRange = (p: Play, from?: number, to?: number) =>
   (from === undefined || p.endedAt >= from) && (to === undefined || p.endedAt <= to);
 
-/** Arbre des jours écoutés, années, mois et jours du plus récent au plus ancien. */
+/** Arbre des jours écoutés : années et jours du plus récent au plus ancien, mois dans l'ordre. */
 export function historyTree(plays: readonly Play[], { from, to, timeZone }: HistoryOptions) {
   const local = localPartsCache(timeZone);
   const days = new Map<string, HistoryDay>();
@@ -59,6 +60,8 @@ export function historyTree(plays: readonly Play[], { from, to, timeZone }: Hist
       t.msPlayed += d.msPlayed;
     }
   }
+  // Dans une année, les mois de janvier à décembre (les années restent du plus récent).
+  for (const year of years) year.months.reverse();
   return years;
 }
 
