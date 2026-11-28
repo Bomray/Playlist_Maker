@@ -57,7 +57,7 @@ export function ActivityCalendar({ weeks, unit }: Props) {
         )}
       </p>
       {/* Détail au survol (title) : décoratif pour les lecteurs d'écran, résumé ci-dessus. */}
-      <div ref={scroller} aria-hidden className="overflow-x-auto pb-2">
+      <div ref={scroller} aria-hidden className="thin-scrollbar overflow-x-auto pb-2">
         <div className="flex w-max gap-[3px]">
           <div className="mr-1 grid grid-rows-[1rem_repeat(7,0.75rem)] gap-[3px] text-[11px] leading-3 text-muted-foreground">
             <span />

@@ -22,6 +22,8 @@ beforeEach(async () => {
   const u = await upsertUser(db, {
     spotifyUserId: "sp1",
     displayName: null,
+    // Photo déjà connue : la collecte ne relit pas le profil (sauf test dédié).
+    avatarUrl: "https://i.scdn.co/image/me",
     tokens: {
       accessTokenEnc: seal("acc", KEY),
       refreshTokenEnc: seal("ref", KEY),
@@ -147,5 +149,34 @@ describe("collectAll", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     await setCollecting(db, userId, true);
     expect(await collectAll(deps)).toEqual([{ userId, fetched: 1, inserted: 1, error: null }]);
+  });
+});
+
+describe("photo de profil", () => {
+  it("relue une fois pendant la collecte si elle manque", async () => {
+    await db.query("UPDATE users SET avatar_url = NULL WHERE id = $1", [userId]);
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url) =>
+      url.endsWith("/v1/me")
+        ? new Response(
+            JSON.stringify({
+              id: "sp1",
+              display_name: "Moi",
+              images: [{ url: "https://i.scdn.co/image/new", width: 300 }],
+            }),
+          )
+        : new Response(JSON.stringify({ items: [] })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await setCollecting(db, userId, true);
+    const [target] = await collectTargets(db);
+    await collectForUser(deps, target!);
+    const rows = await db.query("SELECT avatar_url, display_name FROM users WHERE id = $1", [
+      userId,
+    ]);
+    expect(rows[0]).toEqual({ avatar_url: "https://i.scdn.co/image/new", display_name: "Moi" });
+    // Ensuite plus besoin : pas de nouvel appel à /me.
+    fetchMock.mockClear();
+    await collectForUser(deps, target!);
+    expect(fetchMock.mock.calls.some(([u]) => u.endsWith("/v1/me"))).toBe(false);
   });
 });

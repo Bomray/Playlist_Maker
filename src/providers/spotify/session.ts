@@ -73,6 +73,7 @@ export async function clearSpotifySession(): Promise<void> {
 export interface SessionInfo {
   userId: string;
   displayName: string | null;
+  avatarUrl: string | null;
   scope: string;
 }
 
@@ -85,7 +86,14 @@ export async function readSpotifySession(): Promise<SessionInfo | null> {
   await connection();
   try {
     const user = await findUserById(getDb(), session.userId);
-    return user ? { userId: user.id, displayName: user.display_name, scope: user.scope } : null;
+    return user
+      ? {
+          userId: user.id,
+          displayName: user.display_name,
+          avatarUrl: user.avatar_url,
+          scope: user.scope,
+        }
+      : null;
   } catch (e) {
     // Sans base configurée, personne ne peut être connecté : on affiche « Se connecter ».
     if (e instanceof DatabaseNotConfiguredError) return null;

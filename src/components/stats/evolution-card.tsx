@@ -82,7 +82,8 @@ export function EvolutionCard({ stats, period }: { stats: Stats; period: Period 
       {!range ? (
         <p className="text-sm text-muted-foreground">Aucune écoute sur cette période.</p>
       ) : view === "curve" ? (
-        <EvolutionCurve points={points} step={step} unit={unit} />
+        // Nouvelle série (pas, période) : la vue repart de l'ensemble.
+        <EvolutionCurve key={`${step}-${from}-${to}`} points={points} step={step} unit={unit} />
       ) : (
         <ActivityCalendar weeks={weeks} unit={unit} />
       )}
