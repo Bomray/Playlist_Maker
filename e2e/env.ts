@@ -16,4 +16,6 @@ export const E2E_SERVER_ENV = {
   TOKEN_ENCRYPTION_KEY: E2E_TOKEN_KEY,
   SPOTIFY_CLIENT_ID: "client-e2e",
   SPOTIFY_REDIRECT_URI: `${E2E_BASE_URL}/callback`,
+  // Lu par next.config.ts : masque le bouton des outils de dev, qui recouvre la barre du bas.
+  E2E: "1",
 };

@@ -23,18 +23,28 @@ export interface AccountDeps {
 
 const DEFAULT_MIN_VALIDITY_MS = 60_000;
 
-const ProfileSchema = z.object({ id: z.string(), display_name: z.string().nullish() });
+const ProfileSchema = z.object({
+  id: z.string(),
+  display_name: z.string().nullish(),
+  images: z.array(z.object({ url: z.string(), width: z.number().nullish() })).nullish(),
+});
 
-/** Profil de l'utilisateur connecté (identifiant Spotify stable, nom affiché). */
-export async function fetchProfile(
-  accessToken: string,
-): Promise<{ id: string; displayName: string | null }> {
+export interface SpotifyProfile {
+  id: string;
+  displayName: string | null;
+  /** Photo de profil (la plus grande proposée, souvent 300 px), `null` si aucune. */
+  avatarUrl: string | null;
+}
+
+/** Profil de l'utilisateur connecté (identifiant Spotify stable, nom affiché, photo). */
+export async function fetchProfile(accessToken: string): Promise<SpotifyProfile> {
   const me = await fetchJson("https://api.spotify.com/v1/me", ProfileSchema, {
     provider: "spotify",
     headers: { Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
   });
-  return { id: me.id, displayName: me.display_name ?? null };
+  const largest = [...(me.images ?? [])].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+  return { id: me.id, displayName: me.display_name ?? null, avatarUrl: largest?.url ?? null };
 }
 
 function encrypt(deps: AccountDeps, tokens: SpotifyTokens): StoredTokens {
@@ -65,6 +75,7 @@ export async function completeLogin(deps: AccountDeps, tokens: SpotifyTokens): P
   return upsertUser(deps.db, {
     spotifyUserId: profile.id,
     displayName: profile.displayName,
+    avatarUrl: profile.avatarUrl,
     tokens: encrypt(deps, tokens),
   });
 }

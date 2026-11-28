@@ -1,4 +1,11 @@
-import { ArrowLeftRight, ChartNoAxesColumn, History, type LucideIcon, Trophy } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChartNoAxesColumn,
+  History,
+  type LucideIcon,
+  Medal,
+  Trophy,
+} from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -13,6 +20,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Stats", icon: ChartNoAxesColumn },
   { href: "/?tops=titres", label: "Tops", icon: Trophy, view: "tops" },
   { href: "/?historique", label: "Historique", icon: History, view: "historique" },
+  { href: "/classement", label: "Classement", icon: Medal },
   { href: "/convertir", label: "Convertir", icon: ArrowLeftRight },
 ];
 
