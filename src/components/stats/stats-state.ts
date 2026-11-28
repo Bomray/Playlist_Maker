@@ -16,6 +16,8 @@ export type UploadState =
   | { status: "idle" }
   | { status: "sending"; sent: number; total: number }
   | { status: "done"; received: number; inserted: number }
+  /** Envoyé : le serveur enregistre en tâche de fond (suivi par ImportJobPanel). */
+  | { status: "queued"; jobId: string }
   | { status: "error"; message: string };
 
 export type StatsState =

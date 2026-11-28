@@ -64,6 +64,12 @@ export function AccountPanel(props: Props) {
           </p>
         </>
       )}
+      {upload.status === "queued" && (
+        <p aria-live="polite">
+          ✓ Export envoyé. Le serveur l&apos;enregistre en arrière-plan (suivi ci-dessus) : tu peux
+          fermer la page.
+        </p>
+      )}
       {upload.status === "done" && (
         <>
           <p aria-live="polite">

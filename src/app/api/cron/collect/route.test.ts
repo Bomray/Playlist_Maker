@@ -6,6 +6,12 @@ vi.mock("@/providers/spotify/session", () => ({ accountDeps: () => ({}) }));
 const collectAll = vi.fn();
 vi.mock("@/providers/spotify/collector", () => ({ collectAll }));
 
+const staleJobs = vi.fn(async () => [] as string[]);
+vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
+vi.mock("@/lib/db/import-jobs", () => ({ staleJobs }));
+vi.mock("@/lib/import-scheduler", () => ({ continueImport: vi.fn() }));
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
+
 const { POST } = await import("./route");
 
 const call = (auth?: string) =>
@@ -41,7 +47,7 @@ describe("POST /api/cron/collect", () => {
     const res = await call(`Bearer ${env.CRON_SECRET}`);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ users: 2, fetched: 3, inserted: 2, errors: 1 });
+    expect(body).toEqual({ users: 2, fetched: 3, inserted: 2, errors: 1, resumedImports: 0 });
     expect(JSON.stringify(body)).not.toContain("u1");
   });
 });

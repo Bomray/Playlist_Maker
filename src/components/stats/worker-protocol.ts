@@ -57,6 +57,8 @@ export type WorkerResponse =
   | { type: "accountEmpty" }
   | { type: "uploadProgress"; sent: number; total: number; inserted: number }
   | { type: "uploaded"; received: number; inserted: number }
+  /** Export envoyé : le serveur l'enregistre en tâche de fond (la page peut être fermée). */
+  | { type: "queued"; jobId: string }
   | { type: "stats"; target: StatsTarget; stats: Stats }
   | { type: "tops"; requestId: number; entries: RankedEntry[]; total: number }
   | { type: "historyTree"; requestId: number; years: HistoryYear[] }

@@ -8,6 +8,7 @@ import { ExportDrop } from "./export-drop";
 import { formatInt } from "./format";
 import { DetailView } from "./detail-view";
 import { ImagesProvider } from "./images";
+import { ImportJobPanel } from "./import-job-panel";
 import { HistoryView } from "./history-view";
 import { useHistoryView, useSelection, useTopsTab } from "./selection-link";
 import { TopsView } from "./tops-view";
@@ -41,6 +42,13 @@ export function StatsApp({ userId }: { userId: string | null }) {
     if (ready) showDetail(selection);
   }, [ready, selection, showDetail]);
 
+  // Import en tâche de fond : suivi (même après avoir fermé puis rouvert la page).
+  const queuedJob =
+    state.phase === "ready" && state.upload.status === "queued" ? state.upload.jobId : null;
+  const jobPanel = loggedIn && state.phase !== "loading" && (
+    <ImportJobPanel watch={queuedJob} onShowAccount={loadAccount} />
+  );
+
   const collect = loggedIn && state.phase !== "loading" && (
     <CollectPanel onNewPlays={loadAccount} />
   );
@@ -49,6 +57,7 @@ export function StatsApp({ userId }: { userId: string | null }) {
     return (
       <div className="flex flex-col gap-4">
         {collect}
+        {jobPanel}
         {state.notice && (
           <p aria-live="polite" className="rounded-lg bg-muted p-3 text-sm">
             {state.notice}
@@ -123,6 +132,7 @@ export function StatsApp({ userId }: { userId: string | null }) {
       </div>
 
       {collect}
+      {jobPanel}
       <PeriodPicker period={period} years={years} onChange={selectPeriod} />
       <ImagesProvider stats={stats} enabled={loggedIn}>
         {historyView ? (

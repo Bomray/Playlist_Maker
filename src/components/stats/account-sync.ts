@@ -6,6 +6,7 @@ import { readNdjson } from "@/lib/ndjson";
 import {
   encodePlay,
   IMPORT_BATCH,
+  JOB_CHUNK,
   type ImportResponse,
   parseHistoryEvent,
   rowsToPlays,
@@ -89,4 +90,48 @@ export async function uploadPlays(
     onProgress(Math.min(i + IMPORT_BATCH, plays.length), plays.length, inserted);
   }
   return { received: plays.length, inserted };
+}
+
+/** JSON compressé en gzip (CompressionStream : navigateurs récents et Node). */
+async function gzipJson(value: unknown): Promise<Uint8Array> {
+  const stream = new Blob([JSON.stringify(value)])
+    .stream()
+    .pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/**
+ * Envoie l'export pour un enregistrement en tâche de fond : quelques morceaux compressés
+ * (~1 Mo chacun), puis le serveur prend le relais. `onProgress(envoyées, total)` après chaque
+ * morceau. Une fois la promesse tenue, la page peut être fermée.
+ */
+export async function uploadInBackground(
+  plays: readonly Play[],
+  onProgress: (sent: number, total: number) => void,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ jobId: string }> {
+  const chunks = Math.max(1, Math.ceil(plays.length / JOB_CHUNK));
+  const created = await fetchImpl("/api/stats/import-jobs", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ total: plays.length, chunks }),
+  });
+  if (!created.ok) throw await errorFrom(created);
+  const { id } = (await created.json()) as { id: string };
+
+  for (let n = 0; n < chunks; n++) {
+    const part = plays.slice(n * JOB_CHUNK, (n + 1) * JOB_CHUNK);
+    const body = await gzipJson(part.map(encodePlay));
+    const res = await fetchImpl(`/api/stats/import-jobs/${id}/chunks/${n}`, {
+      method: "PUT",
+      headers: { "content-type": "application/gzip" },
+      body: body as BodyInit,
+    });
+    if (!res.ok) throw await errorFrom(res);
+    onProgress(Math.min((n + 1) * JOB_CHUNK, plays.length), plays.length);
+  }
+
+  const started = await fetchImpl(`/api/stats/import-jobs/${id}/start`, { method: "POST" });
+  if (!started.ok) throw await errorFrom(started);
+  return { jobId: id };
 }

@@ -85,6 +85,11 @@ export function useStats(userId: string | null) {
               : s,
           );
           break;
+        case "queued":
+          setState((s) =>
+            s.phase === "ready" ? { ...s, upload: { status: "queued", jobId: msg.jobId } } : s,
+          );
+          break;
         case "uploaded":
           setState((s) =>
             s.phase === "ready"

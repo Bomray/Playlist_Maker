@@ -39,8 +39,11 @@ export function decodePlay(w: WirePlay): Play {
   };
 }
 
+/** Écoutes par morceau d'un import en tâche de fond (~1 Mo une fois compressé). */
+export const JOB_CHUNK = 40_000;
+
 const text = z.string().min(1).max(500);
-const WirePlaySchema = z.tuple([
+export const WirePlaySchema = z.tuple([
   z.number().int().min(Date.parse("2006-01-01")).max(Date.parse("2100-01-01")),
   z
     .number()
