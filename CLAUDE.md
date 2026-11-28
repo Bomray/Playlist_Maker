@@ -103,7 +103,7 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
      (`/?historique`, volets année → mois → jour, `core/stats/history.ts`) ; navigation
      interne à « / » par `history.pushState` (`lib/client-nav.ts`).
    - ✅ Images par la recherche Spotify seulement (`providers/spotify/image-search.ts`,
-     `image-jobs.ts`), tâche horaire réduite à 1 min ; historique : mois de janvier à décembre.
+     `image-jobs.ts`), tâche horaire réduite à 1 min ; historique : mois et jours dans l'ordre du calendrier.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
      7 jours, mois, 6 mois, année, année précise, tout, plage libre) ; tops complets ; pages
      artiste, album et titre ; images sur titres, albums et artistes.
