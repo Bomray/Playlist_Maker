@@ -16,7 +16,9 @@ import { StatsDashboard } from "./stats-dashboard";
 import { useStats } from "./use-stats";
 import { ProgressBar } from "@/components/layout/progress-bar";
 
-export function StatsApp({ loggedIn }: { loggedIn: boolean }) {
+/** `userId` : compte connecté (`null` sans connexion). */
+export function StatsApp({ userId }: { userId: string | null }) {
+  const loggedIn = userId !== null;
   const {
     state,
     load,
@@ -29,7 +31,7 @@ export function StatsApp({ loggedIn }: { loggedIn: boolean }) {
     upload,
     deleteAccountData,
     reset,
-  } = useStats(loggedIn);
+  } = useStats(userId);
   const topsTab = useTopsTab();
   const historyView = useHistoryView();
   // Page de détail ouverte d'après l'adresse (?artiste=…, ?album=…, ?titre=…).

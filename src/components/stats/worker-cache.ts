@@ -8,16 +8,19 @@ export type LoadedInfo = Omit<Extract<WorkerResponse, { type: "loaded" }>, "type
 
 export const workerCache: {
   worker: Worker | null;
-  /** Session pour laquelle le worker a chargé ses écoutes (une déconnexion le rend caduc). */
-  loggedIn: boolean | null;
+  /**
+   * Compte pour lequel le worker a chargé ses écoutes (`""` : sans connexion). Un autre
+   * compte sur le même navigateur ne doit jamais voir ces écoutes.
+   */
+  owner: string | null;
   loaded: LoadedInfo | null;
   period: Period;
-} = { worker: null, loggedIn: null, loaded: null, period: { kind: "all" } };
+} = { worker: null, owner: null, loaded: null, period: { kind: "all" } };
 
 /** Worker réutilisable tel quel pour cette session, ou `null`. */
-export function reusableWorker(loggedIn: boolean): Worker | null {
+export function reusableWorker(owner: string): Worker | null {
   const c = workerCache;
-  return c.worker && c.loaded && c.loggedIn === loggedIn ? c.worker : null;
+  return c.worker && c.loaded && c.owner === owner ? c.worker : null;
 }
 
 export function forgetWorker(): void {

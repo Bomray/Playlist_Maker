@@ -1,7 +1,13 @@
 // Lecture des fichiers déposés (archive .zip de Spotify ou fichiers .json), côté navigateur.
 // Utilisé par le Web Worker ; aucune donnée ne quitte l'appareil.
 import { strFromU8, unzipSync } from "fflate";
-import { isHistoryFileName, parseExportFile, type Play } from "@/core/stats";
+import {
+  isExtendedFileName,
+  isHistoryFileName,
+  mergeExports,
+  parseExportFile,
+  type Play,
+} from "@/core/stats";
 
 export interface InputFile {
   name: string;
@@ -57,7 +63,9 @@ export function readExport(
       "Aucun historique d'écoute trouvé. Dépose l'archive reçue de Spotify (my_spotify_data.zip) ou ses fichiers Streaming_History_*.json.",
     );
   }
-  const plays: Play[] = [];
+  // Les deux formats d'export sont gardés à part puis fusionnés (voir core/stats/merge.ts).
+  const extended: Play[] = [];
+  const account: Play[] = [];
   let skippedEntries = 0;
   history.forEach((file, i) => {
     let json: unknown;
@@ -68,9 +76,10 @@ export function readExport(
     }
     const result = parseExportFile(json);
     // Boucle plutôt que `push(...result.plays)` : un fichier peut dépasser la limite d'arguments.
-    for (const p of result.plays) plays.push(p);
+    const target = isExtendedFileName(file.name) ? extended : account;
+    for (const p of result.plays) target.push(p);
     skippedEntries += result.skippedEntries;
     onProgress?.(i + 1, history.length);
   });
-  return { plays, historyFiles: history.length, skippedEntries };
+  return { plays: mergeExports(extended, account), historyFiles: history.length, skippedEntries };
 }

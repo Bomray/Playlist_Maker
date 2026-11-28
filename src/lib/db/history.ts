@@ -42,6 +42,13 @@ export async function importPlays(
        INSERT INTO plays (user_id, track_id, ended_at, ms_played, source, skipped, offline_ts)
        SELECT $1, u.id, i.ended_at, i.ms_played, $11, i.skipped, i.offline_ts
        FROM input i JOIN upserted u USING (track_key)
+       -- Écoute sans URI (export « données du compte ») déjà présente avec son URI
+       -- (historique étendu) : même titre, même artiste, à 2 minutes près.
+       WHERE NOT (i.uri IS NULL AND i.kind = 'music' AND EXISTS (
+         SELECT 1 FROM plays p JOIN tracks t ON t.id = p.track_id
+         WHERE p.user_id = $1 AND t.uri IS NOT NULL AND t.artist = i.artist AND t.title = i.title
+           AND p.ended_at BETWEEN i.ended_at - interval '2 minutes' AND i.ended_at + interval '2 minutes'
+       ))
        ON CONFLICT DO NOTHING
        RETURNING 1
      )
@@ -61,7 +68,42 @@ export async function importPlays(
       plays.map((p) => p.offlineTs),
     ],
   );
-  return z.object({ inserted: z.number() }).parse(rows[0]).inserted;
+  const inserted = z.object({ inserted: z.number() }).parse(rows[0]).inserted;
+  // Dans l'autre sens : un historique étendu importé après les « données du compte »
+  // remplace leurs écoutes sans URI sur la même période.
+  const times = plays.map((p) => p.endedAt);
+  await removeAccountDuplicates(db, userId, Math.min(...times), Math.max(...times));
+  return inserted;
+}
+
+/**
+ * Supprime les écoutes sans URI (export « données du compte ») qui doublonnent une écoute
+ * avec URI (historique étendu) : même titre, même artiste, à 2 minutes près. Bornes en ms.
+ */
+export async function removeAccountDuplicates(
+  db: Db,
+  userId: string | null,
+  from: number,
+  to: number,
+): Promise<number> {
+  const rows = await db.query(
+    `WITH d AS (
+       DELETE FROM plays a USING tracks ta
+       WHERE a.track_id = ta.id AND ta.uri IS NULL AND ta.kind = 'music'
+         AND ($1::uuid IS NULL OR a.user_id = $1)
+         AND a.ended_at BETWEEN $2::timestamptz - interval '2 minutes' AND $3::timestamptz + interval '2 minutes'
+         AND EXISTS (
+           SELECT 1 FROM plays b JOIN tracks tb ON tb.id = b.track_id
+           WHERE b.user_id = a.user_id AND tb.uri IS NOT NULL
+             AND tb.artist = ta.artist AND tb.title = ta.title
+             AND b.ended_at BETWEEN a.ended_at - interval '2 minutes' AND a.ended_at + interval '2 minutes'
+         )
+       RETURNING 1
+     )
+     SELECT count(*)::int AS deleted FROM d`,
+    [userId, new Date(from).toISOString(), new Date(to).toISOString()],
+  );
+  return z.object({ deleted: z.number() }).parse(rows[0]).deleted;
 }
 
 /**

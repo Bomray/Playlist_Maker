@@ -13,11 +13,14 @@ import { IDLE, ready, type StatsState, type TopsPage, type TopsQuery } from "./s
 import { forgetWorker, reusableWorker, workerCache } from "./worker-cache";
 import type { DataSource, WorkerRequest, WorkerResponse } from "./worker-protocol";
 
-export function useStats(loggedIn: boolean) {
+/** `userId` : compte connecté, `null` sans connexion. */
+export function useStats(userId: string | null) {
+  const loggedIn = userId !== null;
+  const owner = userId ?? "";
   // Écoutes déjà chargées (retour sur la page) : prêt tout de suite. Sinon, connecté : on
   // commence directement par charger l'historique enregistré.
   const [state, setState] = useState<StatsState>(() => {
-    const loaded = reusableWorker(loggedIn) && workerCache.loaded;
+    const loaded = reusableWorker(owner) && workerCache.loaded;
     if (loaded) return ready(loaded, workerCache.period);
     return loggedIn ? { phase: "loading", source: "account", done: 0, total: null } : IDLE;
   });
@@ -126,11 +129,11 @@ export function useStats(loggedIn: boolean) {
       forgetWorker();
       // Syntaxe reconnue par Turbopack/webpack : le worker est compilé comme un fichier à part.
       const worker = new Worker(new URL("./stats.worker.ts", import.meta.url), { type: "module" });
-      Object.assign(workerCache, { worker, loggedIn, loaded: null });
+      Object.assign(workerCache, { worker, owner, loaded: null });
       attach(worker);
       worker.postMessage(first);
     },
-    [attach, loggedIn],
+    [attach, owner],
   );
 
   const start = useCallback(
@@ -147,7 +150,7 @@ export function useStats(loggedIn: boolean) {
   // Connecté : l'état initial est déjà « chargement », il suffit de lancer le worker.
   // Retour sur la page : on rebranche le worker gardé en mémoire et on recalcule.
   useEffect(() => {
-    const kept = reusableWorker(loggedIn);
+    const kept = reusableWorker(owner);
     if (kept) {
       attach(kept);
       computeAll();
@@ -157,7 +160,7 @@ export function useStats(loggedIn: boolean) {
     return () => {
       if (workerRef.current) workerRef.current.onmessage = null;
     };
-  }, [loggedIn, spawn, attach, computeAll]);
+  }, [loggedIn, owner, spawn, attach, computeAll]);
 
   const selectPeriod = useCallback(
     (period: Period) => {

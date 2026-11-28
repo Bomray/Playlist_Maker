@@ -42,3 +42,4 @@ export {
   type HistoryMonth,
   type HistoryYear,
 } from "./history";
+export { isExtendedFileName, mergeExports } from "./merge";
