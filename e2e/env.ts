@@ -18,4 +18,6 @@ export const E2E_SERVER_ENV = {
   SPOTIFY_REDIRECT_URI: `${E2E_BASE_URL}/callback`,
   // Lu par next.config.ts : masque le bouton des outils de dev, qui recouvre la barre du bas.
   E2E: "1",
+  // Le compte de test est administrateur (back-office /admin).
+  ADMIN_SPOTIFY_IDS: "e2e-user",
 };
