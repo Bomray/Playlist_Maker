@@ -14,6 +14,8 @@ test("administrateur : chiffres, activité par heure, utilisateurs, base", async
   await expect(page.getByText("utilisateurs", { exact: true })).toBeVisible();
   await expect(page.getByText("Pochettes trouvées", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Utilisateurs" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Testeur" })).toBeVisible();
+  // « Testeur » peut aussi figurer dans les imports récents (autres tests) : la première cellule
+  // suffit, le tableau des utilisateurs vient avant.
+  await expect(page.getByRole("cell", { name: "Testeur" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Base de données" })).toBeVisible();
 });

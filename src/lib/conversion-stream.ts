@@ -1,6 +1,5 @@
 // Protocole du flux de conversion (POST /api/convert) : une ligne JSON par événement
 // (NDJSON). Partagé entre le Route Handler (écriture) et le navigateur (lecture).
-import { z } from "zod";
 import type { ConversionReport } from "@/core/convert";
 import type { MatchStatus } from "@/core/matching";
 import { ndjsonLine, readNdjson } from "./ndjson";
@@ -29,43 +28,43 @@ export type ConversionEvent =
   /** Échec : la conversion s'arrête. */
   | { type: "error"; error: UserError };
 
-// Le flux vient de notre propre serveur : on vérifie la forme de l'enveloppe sans
-// re-valider tout le rapport, déjà construit par `core/convert`.
-const EventSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("playlist"),
-    name: z.string(),
-    source: z.string(),
-    total: z.number(),
-    tracks: z
-      .array(z.object({ title: z.string(), artist: z.string(), artworkUrl: z.string().optional() }))
-      .optional(),
-  }),
-  z.object({
-    type: z.literal("progress"),
-    done: z.number(),
-    total: z.number(),
-    item: z
-      .object({
-        status: z.enum(["found", "uncertain", "not_found", "manual"]),
-        artworkUrl: z.string().optional(),
-      })
-      .optional(),
-  }),
-  z.object({
-    type: z.literal("done"),
-    report: z.custom<ConversionReport>((v) => typeof v === "object" && v !== null),
-  }),
-  z.object({
-    type: z.literal("error"),
-    error: z.object({
-      kind: z.string(),
-      provider: z.string().nullable(),
-      message: z.string(),
-      retryAfterSeconds: z.number().nullable(),
-    }),
-  }),
-]);
+// Le flux vient de notre propre serveur : on vérifie la forme de l'enveloppe sans re-valider
+// tout le rapport, déjà construit par `core/convert`. Vérification écrite à la main plutôt
+// qu'avec Zod : la page de conversion n'a ainsi pas à télécharger Zod (~30 Ko compressés).
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const isNum = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const STATUSES = new Set(["found", "uncertain", "not_found", "manual"]);
+
+function invalid(v: unknown): never {
+  throw new Error(`Événement de conversion inattendu : ${JSON.stringify(v)?.slice(0, 200)}`);
+}
+
+export function parseConversionEvent(v: unknown): ConversionEvent {
+  if (!isObject(v)) invalid(v);
+  switch (v.type) {
+    case "playlist":
+      if (typeof v.name !== "string" || typeof v.source !== "string" || !isNum(v.total)) invalid(v);
+      if (v.tracks !== undefined && !Array.isArray(v.tracks)) invalid(v);
+      return v as ConversionEvent;
+    case "progress": {
+      if (!isNum(v.done) || !isNum(v.total)) invalid(v);
+      const item = v.item;
+      if (item !== undefined && (!isObject(item) || !STATUSES.has(item.status as string)))
+        invalid(v);
+      return v as ConversionEvent;
+    }
+    case "done":
+      if (!isObject(v.report)) invalid(v);
+      return v as ConversionEvent;
+    case "error": {
+      const e = v.error;
+      if (!isObject(e) || typeof e.kind !== "string" || typeof e.message !== "string") invalid(v);
+      return v as ConversionEvent;
+    }
+    default:
+      return invalid(v);
+  }
+}
 
 export { NDJSON_CONTENT_TYPE } from "./ndjson";
 
@@ -77,5 +76,5 @@ export function encodeEvent(event: ConversionEvent): string {
 export function readConversionEvents(
   body: ReadableStream<Uint8Array>,
 ): AsyncGenerator<ConversionEvent> {
-  return readNdjson(body, (v) => EventSchema.parse(v) as ConversionEvent);
+  return readNdjson(body, parseConversionEvent);
 }
