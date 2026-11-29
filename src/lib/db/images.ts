@@ -27,7 +27,9 @@ export async function tracksToFill(db: Db, limit: number): Promise<TrackToFill[]
     `SELECT t.id, t.uri, t.title, t.artist
      FROM tracks t
      LEFT JOIN plays p ON p.track_id = t.id
-     WHERE t.images_checked_at IS NULL AND t.kind = 'music' AND t.uri LIKE 'spotify:track:%'
+     -- Sans image cherchée, ou sans liste d'artistes (morceaux cherchés avant son ajout).
+     WHERE (t.images_checked_at IS NULL OR t.artists IS NULL)
+       AND t.kind = 'music' AND t.uri LIKE 'spotify:track:%'
      GROUP BY t.id
      ORDER BY count(p.track_id) DESC, t.id
      LIMIT $1`,
@@ -40,12 +42,13 @@ export async function tracksToFill(db: Db, limit: number): Promise<TrackToFill[]
 export async function saveTrackImage(
   db: Db,
   track: TrackToFill,
-  found: { imageUrl: string | null; artistSpotifyId: string | null },
+  found: { imageUrl: string | null; artistSpotifyId: string | null; artists?: string[] },
 ): Promise<void> {
   await db.query(
-    `UPDATE tracks SET image_url = $2, artist_spotify_id = $3, images_checked_at = now()
+    `UPDATE tracks SET image_url = $2, artist_spotify_id = $3, images_checked_at = now(),
+       artists = COALESCE($4::text[], artists)
      WHERE id = $1`,
-    [track.id, found.imageUrl, found.artistSpotifyId],
+    [track.id, found.imageUrl, found.artistSpotifyId, found.artists ?? null],
   );
   if (found.artistSpotifyId) {
     await db.query(

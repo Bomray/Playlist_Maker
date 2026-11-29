@@ -1,5 +1,6 @@
 // Calcul des statistiques d'écoute à partir des lectures (logique pure, sans navigateur).
 import type { Play } from "./parse";
+import { creditedArtists, knownArtists } from "./credits";
 import { matchesSelection, type Selection } from "./selection";
 
 /** Comme Spotify, une lecture ne compte comme « écoute » qu'à partir de 30 secondes. */
@@ -181,9 +182,11 @@ export function computeStats(
   let first = Infinity;
   let last = -Infinity;
 
+  // Artistes principaux : pour reconnaître les noms cités en featuring dans les titres.
+  const known = knownArtists(plays);
   for (const p of plays) {
     if ((from !== undefined && p.endedAt < from) || (to !== undefined && p.endedAt > to)) continue;
-    if (selection && !matchesSelection(p, selection)) continue;
+    if (selection && !matchesSelection(p, selection, known)) continue;
     first = Math.min(first, p.endedAt);
     last = Math.max(last, p.endedAt);
     const counted = p.msPlayed >= MIN_PLAY_MS;
@@ -200,7 +203,9 @@ export function computeStats(
 
     // Sans URI (format « compte »), un titre est identifié par artiste + titre.
     addTop(tracks, p.uri ?? `${p.artist}\u0000${p.title}`, p.title, p.artist, p.msPlayed, counted);
-    addTop(artists, p.artist, p.artist, null, p.msPlayed, counted);
+    // Comme stats.fm : chaque artiste crédité (featurings compris) compte l'écoute entière.
+    for (const name of creditedArtists(p, known))
+      addTop(artists, name, name, null, p.msPlayed, counted);
     if (p.album)
       addTop(albums, `${p.artist}\u0000${p.album}`, p.album, p.artist, p.msPlayed, counted);
 

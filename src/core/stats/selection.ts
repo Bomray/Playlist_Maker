@@ -1,6 +1,7 @@
 // Sélection d'un artiste, d'un album ou d'un titre (pages de détail), et son adresse.
 // Les pages de détail restent sur « / » (paramètres d'URL) : les écoutes déjà chargées dans
 // le navigateur servent sans rien relire.
+import { creditedArtists } from "./credits";
 import type { Play } from "./parse";
 
 export type Selection =
@@ -9,9 +10,20 @@ export type Selection =
   /** `uri` quand il est connu, sinon artiste + titre (exports sans URI). */
   | { kind: "track"; artist: string; title: string; uri: string | null };
 
-export function matchesSelection(p: Play, s: Selection): boolean {
-  if (p.kind !== "music" || p.artist !== s.artist) return false;
-  if (s.kind === "artist") return true;
+/**
+ * Écoute concernée par la sélection. Pour un artiste, ses featurings comptent aussi
+ * (`known` : artistes principaux, pour lire les mentions du titre) ; pour un album ou un
+ * titre, l'artiste principal doit correspondre.
+ */
+export function matchesSelection(
+  p: Play,
+  s: Selection,
+  known: ReadonlySet<string> = new Set(),
+): boolean {
+  if (p.kind !== "music") return false;
+  if (s.kind === "artist")
+    return p.artist === s.artist || creditedArtists(p, known).includes(s.artist);
+  if (p.artist !== s.artist) return false;
   if (s.kind === "album") return p.album === s.album;
   return s.uri ? p.uri === s.uri : p.title === s.title;
 }

@@ -44,6 +44,7 @@ export function toPlays(items: z.infer<typeof RecentlyPlayedSchema>["items"]): P
       kind: podcast ? "podcast" : "music",
       title: track.name,
       artist: (podcast ? track.show?.name : track.artists?.[0]?.name) ?? "Artiste inconnu",
+      ...(podcast || !track.artists?.length ? {} : { artists: track.artists.map((a) => a.name) }),
       album: podcast ? null : (track.album?.name ?? null),
       uri: track.uri,
       skipped: null,

@@ -148,4 +148,41 @@ describe("tops : union écoutes / temps", () => {
     expect(s.topArtists.map((a) => a.label)).toEqual(["Artiste 1"]);
     expect(s.podcasts.msPlayed).toBe(0);
   });
+
+  it("crédite les featurings comme stats.fm, sans changer le temps total", () => {
+    const base = {
+      msPlayed: 100_000,
+      kind: "music" as const,
+      album: null,
+      uri: null,
+      skipped: null,
+      offlineTs: 0,
+    };
+    const feats = [
+      { ...base, endedAt: Date.parse("2024-01-01T10:00:00Z"), title: "Solo", artist: "Nekfeu" },
+      {
+        ...base,
+        endedAt: Date.parse("2024-01-01T11:00:00Z"),
+        title: "Lie (feat. Nekfeu)",
+        artist: "NF",
+      },
+      {
+        ...base,
+        endedAt: Date.parse("2024-01-01T12:00:00Z"),
+        title: "Elle pleut",
+        artist: "Nemir",
+        artists: ["Nemir", "Nekfeu"],
+      },
+    ];
+    const s = computeStats(feats, paris);
+    expect(s.music.msPlayed).toBe(300_000);
+    expect(s.topArtists.find((a) => a.label === "Nekfeu")).toMatchObject({
+      plays: 3,
+      msPlayed: 300_000,
+    });
+    expect(s.topArtists.find((a) => a.label === "NF")).toMatchObject({ plays: 1 });
+    // Page artiste : ses featurings y figurent aussi.
+    const page = computeStats(feats, { ...paris, selection: { kind: "artist", artist: "Nekfeu" } });
+    expect(page.music.plays).toBe(3);
+  });
 });

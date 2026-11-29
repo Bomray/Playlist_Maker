@@ -19,7 +19,8 @@ export const trackJob =
   (db: Db, s: ImageSearch, t: TrackToFill): ImageJob =>
   async () => {
     const found = await s.track(t);
-    await saveTrackImage(db, t, found ?? { imageUrl: null, artistSpotifyId: null });
+    // Introuvable : liste d'artistes vide (« cherché, inconnu ») pour ne pas recommencer.
+    await saveTrackImage(db, t, found ?? { imageUrl: null, artistSpotifyId: null, artists: [] });
   };
 
 export const artistJob =

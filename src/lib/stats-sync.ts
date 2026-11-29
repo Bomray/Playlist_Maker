@@ -92,6 +92,7 @@ const HistoryEventSchema = z.discriminatedUnion("type", [
         z.string().nullable(),
         z.string().nullable(),
         z.enum(["music", "podcast"]),
+        z.array(z.string()).nullable(),
       ]),
     ),
   }),
@@ -136,6 +137,7 @@ export function rowsToPlays(
       uri: t[4],
       skipped,
       offlineTs,
+      ...(t[6]?.length ? { artists: t[6] } : {}),
     });
   }
 }

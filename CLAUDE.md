@@ -122,6 +122,10 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
        puis peut être fermé ; le serveur enregistre par passages de 4 min (`after()`,
        `lib/import-runner.ts`) qui se relancent (`/run`, `CRON_SECRET`), la collecte horaire
        reprend les imports abandonnés. Ancien envoi par lots gardé si pas de CompressionStream.
+     - ✅ Featurings crédités comme stats.fm (`core/stats/credits.ts`) : chaque artiste du morceau
+       compte l'écoute entière. Liste complète `tracks.artists` (migration 0008) remplie par la
+       recherche Spotify des pochettes et les relevés ; à défaut, mentions du titre
+       (« (feat. X) », un morceau de mention n'est gardé que s'il est un artiste connu).
      - 2. Profil d'un inscrit : chiffres et tops **complets** sur la période, compatibilité
           (artistes en commun). Jamais l'historique jour par jour.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,

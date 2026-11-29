@@ -59,15 +59,16 @@ describe("images en base", () => {
     ]);
   });
 
-  it("une fois cherché, un morceau n'est plus à remplir, même sans image", async () => {
+  it("une fois cherché (image et artistes), un morceau n'est plus à remplir, même sans résultat", async () => {
     // Artiste jamais cherché : à remplir, sans identifiant connu.
     expect(await artistsToFill(db, 10)).toEqual([{ name: "Artiste", spotifyId: null }]);
     const [tube, rare] = await tracksToFill(db, 10);
     await saveTrackImage(db, tube!, {
       imageUrl: "https://i.scdn.co/image/tube",
       artistSpotifyId: "art1",
+      artists: ["Artiste"],
     });
-    await saveTrackImage(db, rare!, { imageUrl: null, artistSpotifyId: null });
+    await saveTrackImage(db, rare!, { imageUrl: null, artistSpotifyId: null, artists: [] });
     expect(await tracksToFill(db, 10)).toEqual([]);
 
     expect(await artistsToFill(db, 10)).toEqual([{ name: "Artiste", spotifyId: "art1" }]);
@@ -119,8 +120,8 @@ describe("images en base", () => {
 
   it("pochette d'album posée sur ses morceaux sans image", async () => {
     await saveAlbumImage(db, "Artiste", "Album", "https://i.scdn.co/image/album");
-    // « Sans URI » est aussi sur l'album : marqué comme cherché lui aussi.
-    expect(await tracksToFill(db, 10)).toEqual([]);
+    // Pochette posée, mais leurs artistes restent à chercher (featurings).
+    expect((await tracksToFill(db, 10)).map((t) => t.title)).toEqual(["Tube", "Rare"]);
     const images = await findImages(db, {
       tracks: [{ key: "spotify:track:rare", artist: "Artiste", title: "Rare" }],
       artists: [],

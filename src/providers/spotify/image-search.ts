@@ -106,6 +106,8 @@ export function createImageSearch(deps: ImageSearchDeps, perSecond: number) {
         ? {
             imageUrl: pickImage(hit.album.images, 300),
             artistSpotifyId: matchArtist(hit.artists, t.artist),
+            // Tous les artistes du morceau : les featurings comptent aussi pour eux.
+            artists: hit.artists.map((a) => a.name),
           }
         : null;
     },

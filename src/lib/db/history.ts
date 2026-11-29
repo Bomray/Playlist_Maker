@@ -28,14 +28,20 @@ export async function importPlays(
   const rows = await db.query(
     `WITH input AS (
        SELECT * FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[],
-                            $8::timestamptz[], $9::int[], $10::bool[], $12::bigint[])
-         AS t(track_key, uri, title, artist, album, kind, ended_at, ms_played, skipped, offline_ts)
+                            $8::timestamptz[], $9::int[], $10::bool[], $12::bigint[], $13::text[])
+         AS t(track_key, uri, title, artist, album, kind, ended_at, ms_played, skipped, offline_ts, artists_json)
      ),
      upserted AS (
-       INSERT INTO tracks (track_key, uri, title, artist, album, kind)
-       SELECT DISTINCT ON (track_key) track_key, uri, title, artist, album, kind FROM input
-       -- DO UPDATE (sans rien changer d'utile) pour que RETURNING donne aussi les morceaux existants.
-       ON CONFLICT (track_key) DO UPDATE SET album = COALESCE(tracks.album, EXCLUDED.album)
+       INSERT INTO tracks (track_key, uri, title, artist, album, kind, artists)
+       SELECT DISTINCT ON (track_key) track_key, uri, title, artist, album, kind,
+         -- Liste des artistes envoyée en JSON (un tableau de tableaux ne passe pas par unnest).
+         CASE WHEN artists_json IS NULL THEN NULL
+              ELSE ARRAY(SELECT jsonb_array_elements_text(artists_json::jsonb)) END
+       FROM input
+       -- DO UPDATE pour que RETURNING donne aussi les morceaux existants (album et artistes
+       -- complétés s'ils manquaient).
+       ON CONFLICT (track_key) DO UPDATE SET album = COALESCE(tracks.album, EXCLUDED.album),
+         artists = COALESCE(EXCLUDED.artists, tracks.artists)
        RETURNING id, track_key
      ),
      inserted AS (
@@ -66,6 +72,7 @@ export async function importPlays(
       plays.map((p) => p.skipped),
       source,
       plays.map((p) => p.offlineTs),
+      plays.map((p) => (p.artists?.length ? JSON.stringify(p.artists) : null)),
     ],
   );
   const inserted = z.object({ inserted: z.number() }).parse(rows[0]).inserted;
@@ -135,8 +142,16 @@ export async function historySummary(db: Db, userId: string): Promise<HistorySum
   return { plays: row.plays, first: toMs(row.first), last: toMs(row.last) };
 }
 
-/** Morceau écouté par l'utilisateur : [id, titre, artiste, album, uri, type]. */
-export type TrackRow = [number, string, string, string | null, string | null, "music" | "podcast"];
+/** Morceau écouté par l'utilisateur : [id, titre, artiste, album, uri, type, tous les artistes]. */
+export type TrackRow = [
+  number,
+  string,
+  string,
+  string | null,
+  string | null,
+  "music" | "podcast",
+  string[] | null,
+];
 /** Écoute compacte : [id du morceau, fin (ms UTC), durée écoutée (ms), passée, horodatage hors ligne]. */
 export type PlayRow = [number, number, number, boolean | null, number];
 
@@ -147,17 +162,18 @@ const TrackDbRow = z.object({
   album: z.string().nullable(),
   uri: z.string().nullable(),
   kind: z.enum(["music", "podcast"]),
+  artists: z.array(z.string()).nullable(),
 });
 
 export async function userTracks(db: Db, userId: string): Promise<TrackRow[]> {
   const rows = await db.query(
-    `SELECT t.id, t.title, t.artist, t.album, t.uri, t.kind FROM tracks t
+    `SELECT t.id, t.title, t.artist, t.album, t.uri, t.kind, t.artists FROM tracks t
      WHERE EXISTS (SELECT 1 FROM plays p WHERE p.user_id = $1 AND p.track_id = t.id)`,
     [userId],
   );
   return rows.map((r) => {
     const t = TrackDbRow.parse(r);
-    return [t.id, t.title, t.artist, t.album, t.uri, t.kind];
+    return [t.id, t.title, t.artist, t.album, t.uri, t.kind, t.artists];
   });
 }
 
