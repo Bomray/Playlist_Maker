@@ -1,6 +1,7 @@
 // Calcul des statistiques d'écoute à partir des lectures (logique pure, sans navigateur).
+import { localPartsCache } from "./local-time";
 import type { Play } from "./parse";
-import { creditedArtists, knownArtists } from "./credits";
+import { creditsFor } from "./credits";
 import { matchesSelection, type Selection } from "./selection";
 
 /** Comme Spotify, une lecture ne compte comme « écoute » qu'à partir de 30 secondes. */
@@ -62,98 +63,76 @@ export interface StatsOptions {
   topLimit?: number;
 }
 
-export interface LocalParts {
-  year: string;
-  month: string;
-  day: string;
-  weekday: number;
-  hour: number;
-}
-
-const WEEKDAYS: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 const HOUR_MS = 3_600_000;
-// Tous les fuseaux sont décalés d'un multiple de 15 min (Inde +5:30, Népal +5:45…).
-const SLOT_MS = 15 * 60_000;
 
-/**
- * Convertit une date UTC en année / mois / jour / jour de semaine / heure locaux.
- * Les décalages sont des multiples de 15 min et changent sur ces mêmes tranches : on met
- * en cache le résultat par tranche de 15 min (bien moins d'appels à Intl qu'une par lecture).
- */
-export function localPartsCache(timeZone: string): (t: number) => LocalParts {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    hourCycle: "h23",
-  });
-  const cache = new Map<number, LocalParts>();
-  return (t) => {
-    const slot = Math.floor(t / SLOT_MS);
-    let parts = cache.get(slot);
-    if (!parts) {
-      const p = Object.fromEntries(fmt.formatToParts(slot * SLOT_MS).map((x) => [x.type, x.value]));
-      parts = {
-        year: p.year ?? "",
-        month: p.month ?? "",
-        day: p.day ?? "",
-        weekday: WEEKDAYS[p.weekday ?? ""] ?? 0,
-        hour: Number(p.hour ?? 0) % 24,
-      };
-      cache.set(slot, parts);
-    }
-    return parts;
-  };
+// Boucle chaude (une itération par écoute, ~300 000) : on évite les allocations et les
+// chaînes recalculées. Une entrée n'est créée qu'à sa première rencontre ; les clés « artiste +
+// album » passent par des tables imbriquées plutôt que par une concaténation à chaque écoute.
+
+function entry(map: Map<string, TopEntry>, key: string, label: string, sublabel: string | null) {
+  let e = map.get(key);
+  if (!e) map.set(key, (e = { key, label, sublabel, plays: 0, msPlayed: 0 }));
+  return e;
 }
 
-function add(map: Map<string, Bucket>, key: string, ms: number, counted: boolean): void {
-  const b = map.get(key) ?? { key, plays: 0, msPlayed: 0 };
-  b.msPlayed += ms;
-  if (counted) b.plays++;
-  map.set(key, b);
-}
-
-function addTop(
-  map: Map<string, TopEntry>,
-  key: string,
+/** Entrée identifiée par deux textes (artiste puis album, ou artiste puis titre). */
+function pairEntry(
+  map: Map<string, Map<string, TopEntry>>,
+  first: string,
+  second: string,
   label: string,
-  sublabel: string | null,
-  ms: number,
-  counted: boolean,
-): void {
-  const e = map.get(key) ?? { key, label, sublabel, plays: 0, msPlayed: 0 };
+): TopEntry {
+  let inner = map.get(first);
+  if (!inner) map.set(first, (inner = new Map()));
+  let e = inner.get(second);
+  if (!e)
+    inner.set(
+      second,
+      (e = { key: `${first}\u0000${second}`, label, sublabel: first, plays: 0, msPlayed: 0 }),
+    );
+  return e;
+}
+
+function count(e: { plays: number; msPlayed: number }, ms: number, counted: boolean): void {
   e.msPlayed += ms;
   if (counted) e.plays++;
-  map.set(key, e);
 }
+
+const byPlaysOrder = (a: TopEntry, b: TopEntry) =>
+  b.plays - a.plays ||
+  b.msPlayed - a.msPlayed ||
+  (a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
+const byTimeOrder = (a: TopEntry, b: TopEntry) => b.msPlayed - a.msPlayed || b.plays - a.plays;
 
 /**
  * Union des 50 premiers par écoutes et des 50 premiers par temps d'écoute (≤ 100 entrées),
  * triée par écoutes : l'affichage peut ainsi trier par l'un ou l'autre sans en oublier.
  */
-function top(map: Map<string, TopEntry>, limit: number): TopEntry[] {
-  const all = [...map.values()];
-  const byPlays = [...all].sort(
-    (a, b) => b.plays - a.plays || b.msPlayed - a.msPlayed || a.label.localeCompare(b.label),
-  );
-  const byTime = [...all].sort((a, b) => b.msPlayed - a.msPlayed || b.plays - a.plays);
+function top(all: TopEntry[], limit: number): TopEntry[] {
+  const byPlays = all.sort(byPlaysOrder);
   if (limit >= all.length) return byPlays;
-  const keep = new Set([...byPlays.slice(0, limit), ...byTime.slice(0, limit)]);
+  const keep = new Set(byPlays.slice(0, limit));
+  for (const e of [...all].sort(byTimeOrder).slice(0, limit)) keep.add(e);
   return byPlays.filter((e) => keep.has(e));
 }
 
-function sortedBuckets(map: Map<string, Bucket>): Bucket[] {
-  return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
-}
+const flatten = (map: Map<string, Map<string, TopEntry>>) =>
+  [...map.values()].flatMap((inner) => [...inner.values()]);
 
-function fixedBuckets(map: Map<string, Bucket>, size: number): Bucket[] {
-  return Array.from(
-    { length: size },
-    (_, i) => map.get(String(i)) ?? { key: String(i), plays: 0, msPlayed: 0 },
-  );
+const emptyBuckets = (size: number): Bucket[] =>
+  Array.from({ length: size }, (_, i) => ({ key: String(i), plays: 0, msPlayed: 0 }));
+
+/** Regroupe des jours (« 2024-03-14 ») par préfixe : mois (7 caractères) ou année (4). */
+function rollUp(days: readonly Bucket[], length: number): Bucket[] {
+  const out: Bucket[] = [];
+  for (const d of days) {
+    const key = d.key.slice(0, length);
+    let last = out.at(-1);
+    if (last?.key !== key) out.push((last = { key, plays: 0, msPlayed: 0 }));
+    last.plays += d.plays;
+    last.msPlayed += d.msPlayed;
+  }
+  return out;
 }
 
 export function computeStats(
@@ -162,14 +141,12 @@ export function computeStats(
 ): Stats {
   const local = localPartsCache(timeZone);
   const tracks = new Map<string, TopEntry>();
+  const tracksNoUri = new Map<string, Map<string, TopEntry>>();
   const artists = new Map<string, TopEntry>();
-  const albums = new Map<string, TopEntry>();
-  const years = new Map<string, Bucket>();
-  const months = new Map<string, Bucket>();
+  const albums = new Map<string, Map<string, TopEntry>>();
   const dayBuckets = new Map<string, Bucket>();
-  const weekdays = new Map<string, Bucket>();
-  const hours = new Map<string, Bucket>();
-  const days = new Set<string>();
+  const weekdays = emptyBuckets(7);
+  const hours = emptyBuckets(24);
   const stats: Stats["music"] = {
     msPlayed: 0,
     plays: 0,
@@ -182,58 +159,64 @@ export function computeStats(
   let first = Infinity;
   let last = -Infinity;
 
-  // Artistes principaux : pour reconnaître les noms cités en featuring dans les titres.
-  const known = knownArtists(plays);
+  // Artistes crédités (featurings), mémorisés par morceau pour cet historique.
+  const credits = creditsFor(plays);
   for (const p of plays) {
     if ((from !== undefined && p.endedAt < from) || (to !== undefined && p.endedAt > to)) continue;
-    if (selection && !matchesSelection(p, selection, known)) continue;
-    first = Math.min(first, p.endedAt);
-    last = Math.max(last, p.endedAt);
-    const counted = p.msPlayed >= MIN_PLAY_MS;
+    if (selection && !matchesSelection(p, selection, credits)) continue;
+    if (p.endedAt < first) first = p.endedAt;
+    if (p.endedAt > last) last = p.endedAt;
+    const ms = p.msPlayed;
+    const counted = ms >= MIN_PLAY_MS;
 
     if (p.kind === "podcast") {
-      podcasts.msPlayed += p.msPlayed;
+      podcasts.msPlayed += ms;
       if (counted) podcasts.episodes++;
       continue;
     }
 
-    stats.msPlayed += p.msPlayed;
+    stats.msPlayed += ms;
     if (counted) stats.plays++;
     else stats.shortPlays++;
 
     // Sans URI (format « compte »), un titre est identifié par artiste + titre.
-    addTop(tracks, p.uri ?? `${p.artist}\u0000${p.title}`, p.title, p.artist, p.msPlayed, counted);
+    count(
+      p.uri
+        ? entry(tracks, p.uri, p.title, p.artist)
+        : pairEntry(tracksNoUri, p.artist, p.title, p.title),
+      ms,
+      counted,
+    );
     // Comme stats.fm : chaque artiste crédité (featurings compris) compte l'écoute entière.
-    for (const name of creditedArtists(p, known))
-      addTop(artists, name, name, null, p.msPlayed, counted);
-    if (p.album)
-      addTop(albums, `${p.artist}\u0000${p.album}`, p.album, p.artist, p.msPlayed, counted);
+    for (const name of credits(p)) count(entry(artists, name, name, null), ms, counted);
+    if (p.album) count(pairEntry(albums, p.artist, p.album, p.album), ms, counted);
 
     const l = local(p.endedAt);
-    add(years, l.year, p.msPlayed, counted);
-    add(months, `${l.year}-${l.month}`, p.msPlayed, counted);
-    add(dayBuckets, `${l.year}-${l.month}-${l.day}`, p.msPlayed, counted);
-    add(weekdays, String(l.weekday), p.msPlayed, counted);
-    add(hours, String(l.hour), p.msPlayed, counted);
-    if (counted) days.add(`${l.year}-${l.month}-${l.day}`);
+    let day = dayBuckets.get(l.dayKey);
+    if (!day) dayBuckets.set(l.dayKey, (day = { key: l.dayKey, plays: 0, msPlayed: 0 }));
+    count(day, ms, counted);
+    count(weekdays[l.weekday]!, ms, counted);
+    count(hours[l.hour]!, ms, counted);
   }
 
-  stats.distinctTracks = tracks.size;
+  const byDay = [...dayBuckets.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
+  const allTracks = [...tracks.values(), ...flatten(tracksNoUri)];
+  stats.distinctTracks = allTracks.length;
   stats.distinctArtists = artists.size;
-  stats.activeDays = days.size;
+  stats.activeDays = byDay.filter((d) => d.plays > 0).length;
 
   return {
     music: stats,
     podcasts,
     range: first === Infinity ? null : { first, last },
-    topTracks: top(tracks, topLimit),
-    topArtists: top(artists, topLimit),
-    topAlbums: top(albums, topLimit),
-    byYear: sortedBuckets(years),
-    byMonth: sortedBuckets(months),
-    byDay: sortedBuckets(dayBuckets),
-    byWeekday: fixedBuckets(weekdays, 7),
-    byHour: fixedBuckets(hours, 24),
+    topTracks: top(allTracks, topLimit),
+    topArtists: top([...artists.values()], topLimit),
+    topAlbums: top(flatten(albums), topLimit),
+    byYear: rollUp(byDay, 4),
+    byMonth: rollUp(byDay, 7),
+    byDay,
+    byWeekday: weekdays,
+    byHour: hours,
   };
 }
 

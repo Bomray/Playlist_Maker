@@ -41,3 +41,39 @@ export function knownArtists(plays: readonly Play[]): Set<string> {
   for (const p of plays) if (p.kind === "music") known.add(p.artist);
   return known;
 }
+
+/**
+ * Artistes crédités, mémorisés : le calcul (expressions régulières, ensembles) n'est fait
+ * qu'une fois par morceau au lieu d'une fois par écoute (~300 000).
+ */
+export function creditsFor(plays: readonly Play[]): (p: Play) => string[] {
+  let entry = caches.get(plays);
+  if (!entry)
+    caches.set(
+      plays,
+      (entry = { known: knownArtists(plays), byTitle: new Map(), byList: new WeakMap() }),
+    );
+  const { known, byTitle, byList } = entry;
+  return (p) => {
+    if (p.artists?.length) {
+      let r = byList.get(p.artists);
+      if (!r || r[0] !== p.artist) byList.set(p.artists, (r = creditedArtists(p, known)));
+      return r;
+    }
+    let titles = byTitle.get(p.artist);
+    if (!titles) byTitle.set(p.artist, (titles = new Map()));
+    let r = titles.get(p.title);
+    if (!r) titles.set(p.title, (r = creditedArtists(p, known)));
+    return r;
+  };
+}
+
+/** Par historique chargé : artistes connus et crédits déjà calculés. */
+const caches = new WeakMap<
+  readonly Play[],
+  {
+    known: Set<string>;
+    byTitle: Map<string, Map<string, string[]>>;
+    byList: WeakMap<readonly string[], string[]>;
+  }
+>();
