@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { localPartsCache } from "./local-time";
 
+/** Débuts des jours UTC où le décalage du fuseau change, sur deux ans à partir de `start`. */
+function dstDays(timeZone: string, start: number): number[] {
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" });
+  const offset = (t: number) => fmt.formatToParts(t).find((p) => p.type === "timeZoneName")?.value;
+  const days: number[] = [];
+  for (let d = start; d < start + 2 * 365 * 86_400_000; d += 86_400_000) {
+    if (offset(d) !== offset(d + 86_400_000)) days.push(d + 86_400_000);
+  }
+  return days;
+}
+
 describe("heure locale rapide", () => {
   it("correspond à Intl dans plusieurs fuseaux, y compris aux changements d'heure", () => {
     const zones = [
@@ -11,7 +22,8 @@ describe("heure locale rapide", () => {
       "Australia/Lord_Howe",
       "UTC",
     ];
-    // Toutes les 7 min 13 s sur deux ans : couvre les passages à l'heure d'été et d'hiver.
+    // Toutes les 47 min 13 s sur deux ans (un pas qui ne tombe jamais deux fois à la même
+    // heure), plus toutes les 5 min autour de chaque changement d'heure : léger pour la CI.
     const start = Date.UTC(2024, 0, 1);
     for (const timeZone of zones) {
       const local = localPartsCache(timeZone);
@@ -23,7 +35,12 @@ describe("heure locale rapide", () => {
         hour: "2-digit",
         hourCycle: "h23",
       });
-      for (let t = start; t < start + 2 * 365 * 86_400_000; t += 433_000) {
+      const times: number[] = [];
+      for (let t = start; t < start + 2 * 365 * 86_400_000; t += 2_833_000) times.push(t);
+      for (const day of dstDays(timeZone, start)) {
+        for (let t = day - 86_400_000; t < day + 86_400_000; t += 300_000) times.push(t);
+      }
+      for (const t of times) {
         const p = Object.fromEntries(fmt.formatToParts(t).map((x) => [x.type, x.value]));
         const l = local(t);
         if (l.dayKey !== `${p.year}-${p.month}-${p.day}` || l.hour !== Number(p.hour) % 24) {
