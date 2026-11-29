@@ -122,6 +122,16 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
        puis peut être fermé ; le serveur enregistre par passages de 4 min (`after()`,
        `lib/import-runner.ts`) qui se relancent (`/run`, `CRON_SECRET`), la collecte horaire
        reprend les imports abandonnés. Ancien envoi par lots gardé si pas de CompressionStream.
+     - ✅ Featurings crédités comme stats.fm (`core/stats/credits.ts`) : chaque artiste du morceau
+       compte l'écoute entière. Liste complète `tracks.artists` (migration 0008) remplie par la
+       recherche Spotify des pochettes et les relevés ; à défaut, mentions du titre
+       (« (feat. X) », un morceau de mention n'est gardé que s'il est un artiste connu).
+     - ✅ Métadonnées par **Deezer** (`providers/deezer/metadata.ts`, `fill.ts`) : la recherche
+       Spotify a aussi un quota journalier (429 le 29/11/2026). Tous les artistes (fiche
+       `/track/{id}`), pochettes et photos ; remplissage lancé après un import et depuis la page
+       (`/api/stats/metadata`, passages de 4 min, `metadata_runs`, migration 0009), titres les
+       plus écoutés d'abord ; la page applique les featurings complétés sans tout recharger
+       (`/api/stats/track-artists`, `refreshArtists`). Tâche horaire : 4 min.
      - 2. Profil d'un inscrit : chiffres et tops **complets** sur la période, compatibilité
           (artistes en commun). Jamais l'historique jour par jour.
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
@@ -215,10 +225,9 @@ Ordre V1 : **Deezer (source) → Spotify (destination)**.
   (ou collaboratives) ; un lien public quelconque renvoie une erreur typée « playlist non
   accessible », et les playlists créées par Spotify (éditoriales, Daily Mix…) répondent 404.
   Development Mode : 5 utilisateurs max. Ne pas supposer qu'un endpoint fonctionne : vérifier.
-  **Quota journalier sur les routes de catalogue** (`/tracks/{id}`, `/artists/{id}`, `/albums/{id}`) :
-  dépassé le 28/11/2026 → 429 `QUOTA_EXCEEDED`, `Retry-After` ≈ 22 h. Les images passent donc
-  par **`/search`** (non concerné, images incluses) ; un 429 long est mémorisé en base
-  (`api_blocks`, migration 0004) et respecté par toutes les requêtes.
+  **Quota journalier avec le token d'application** sur les routes de catalogue (`/tracks/{id}`…,
+  28/11/2026) **et sur `/search`** (29/11/2026) : 429 `QUOTA_EXCEEDED`, `Retry-After` ≈ 22 h.
+  Images et featurings passent donc par **Deezer** (aucun quota journalier, ~10 req/s).
 - **YouTube Music** : **source** via l'**API officielle YouTube Data v3** (les playlists YT Music
   sont des playlists YouTube), avec la clé développeur `YOUTUBE_API_KEY` envoyée en en-tête
   `X-goog-api-key` (facultative : sans elle, « non configuré »). Lecture vérifiée 11/11

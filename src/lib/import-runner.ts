@@ -10,6 +10,9 @@ import { claimJob, finishJob, nextChunk, recordProgress, releaseJob } from "./db
 import type { Db } from "./db/types";
 import { decodePlay, IMPORT_BATCH, JOB_CHUNK, WirePlaySchema } from "./stats-sync";
 
+/** Durée d'un passage en tâche de fond : marge sous la limite de 300 s d'une fonction Vercel. */
+export const PASS_BUDGET_MS = 240_000;
+
 const ChunkSchema = z.array(WirePlaySchema).min(1).max(JOB_CHUNK);
 
 /** Morceau reçu (gzip en base64) → écoutes. Lève si le contenu est invalide. */

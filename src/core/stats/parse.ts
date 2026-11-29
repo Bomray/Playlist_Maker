@@ -21,6 +21,13 @@ export interface Play {
    * hors ligne synchronisées ensemble partagent la même date de fin : ce champ les distingue.
    */
   offlineTs: number;
+  /**
+   * Tous les artistes du morceau (principal compris) quand on les connaît (recherche
+   * Spotify, relevés automatiques) : les featurings comptent aussi pour eux.
+   */
+  artists?: readonly string[];
+  /** Identifiant du morceau en base (historique du compte) : pour compléter `artists` ensuite. */
+  trackId?: number;
 }
 
 // Format « étendu » (Streaming_History_Audio_*.json, Streaming_History_Video_*.json).

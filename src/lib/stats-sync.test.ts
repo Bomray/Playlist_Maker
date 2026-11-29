@@ -52,13 +52,16 @@ describe("format d'échange", () => {
   it("reconstruit les écoutes depuis le dictionnaire de morceaux", () => {
     const out: Play[] = [];
     rowsToPlays(
-      new Map([[7, [7, "Le goût du sel", "Bigflo & Oli", "Karma", "spotify:track:abc", "music"]]]),
+      new Map([
+        [7, [7, "Le goût du sel", "Bigflo & Oli", "Karma", "spotify:track:abc", "music", null]],
+      ]),
       [
         [7, play.endedAt, 187_000, false, 0],
         [99, 1, 1, null, 0],
       ],
       out,
     );
-    expect(out).toEqual([play]);
+    // L'identifiant du morceau suit, pour compléter ses featurings plus tard.
+    expect(out).toEqual([{ ...play, trackId: 7 }]);
   });
 });

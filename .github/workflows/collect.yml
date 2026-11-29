@@ -36,7 +36,7 @@ jobs:
             -X POST -H "Authorization: Bearer $CRON_SECRET" \
             "$APP_URL/api/cron/collect"
           echo
-      # Pochettes et photos manquantes (1 min au plus) ; un échec ne compte pas comme celui
+      # Pochettes, photos et featurings manquants, par Deezer (4 min au plus) ; un échec ne compte pas comme celui
       # de la collecte, déjà faite à l'étape précédente.
       - name: Appeler /api/cron/images
         continue-on-error: true

@@ -43,3 +43,4 @@ export {
   type HistoryYear,
 } from "./history";
 export { isExtendedFileName, mergeExports } from "./merge";
+export { creditedArtists, featuredFromTitle, knownArtists } from "./credits";

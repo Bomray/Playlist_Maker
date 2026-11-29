@@ -4,8 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { findImages } from "@/lib/db/images";
 import { findMissing, type MissingImages } from "@/lib/db/images-missing";
-import { cachedAppToken } from "@/providers/spotify/app-token";
-import { fillMissing } from "@/providers/spotify/images-on-demand";
+import { fillMissing } from "@/providers/deezer/fill";
 import { httpStatusFor, toUserError } from "@/lib/user-error";
 import { requireUserId } from "@/providers/spotify/session";
 
@@ -43,11 +42,7 @@ export async function POST(request: Request): Promise<Response> {
     const missing = await findMissing(db, req, found, PER_REQUEST);
     let pending = false;
     if (count(missing) > 0) {
-      const { blocked } = await fillMissing(
-        { db, getToken: cachedAppToken },
-        missing,
-        BUDGET_MS,
-      ).catch((e: unknown) => {
+      const { blocked } = await fillMissing({ db }, missing, BUDGET_MS).catch((e: unknown) => {
         // Images facultatives : on renvoie ce qu'on a (token indisponible, Spotify en panne…).
         console.warn("Images à la demande impossibles", e);
         return { blocked: true };

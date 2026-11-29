@@ -28,8 +28,8 @@ describe("downloadHistory", () => {
         {
           type: "tracks",
           tracks: [
-            [1, "Lie", "NF", "Perception", "spotify:track:lie", "music"],
-            [2, "Ép. 1", "Pod", null, null, "podcast"],
+            [1, "Lie", "NF", "Perception", "spotify:track:lie", "music", ["NF", "Feat"]],
+            [2, "Ép. 1", "Pod", null, null, "podcast", null],
           ],
         },
         {
@@ -50,6 +50,8 @@ describe("downloadHistory", () => {
       ["Ép. 1", 2000, "podcast"],
       ["Lie", 3000, "music"],
     ]);
+    // La liste complète des artistes suit (featurings crédités dans les stats).
+    expect(plays[0]!.artists).toEqual(["NF", "Feat"]);
     expect(onProgress.mock.calls).toEqual([
       [2, 3],
       [3, 3],

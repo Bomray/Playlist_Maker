@@ -218,3 +218,18 @@ describe("deux exports Spotify qui se recouvrent", () => {
     expect((await historySummary(db, otherId)).plays).toBe(1);
   });
 });
+
+describe("artistes d'un morceau", () => {
+  it("enregistrés avec l'écoute et rendus avec le dictionnaire de morceaux", async () => {
+    await importPlays(
+      db,
+      userId,
+      [play("2025-01-01T10:00:00Z", { artists: ["NF", "Feat"] }), play("2025-01-02T10:00:00Z")],
+      "api",
+    );
+    const tracks = await userTracks(db, userId);
+    expect(tracks).toHaveLength(1);
+    // Une écoute sans liste ne l'efface pas.
+    expect(tracks[0]![6]).toEqual(["NF", "Feat"]);
+  });
+});

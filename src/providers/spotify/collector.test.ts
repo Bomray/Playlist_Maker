@@ -90,6 +90,8 @@ describe("toPlays", () => {
         uri: "spotify:track:Lie",
         skipped: null,
         offlineTs: 0,
+        // Tous les artistes du morceau : le featuring compte aussi pour « Feat ».
+        artists: ["NF", "Feat"],
       },
       {
         endedAt: Date.parse("2026-11-27T11:00:00Z"),

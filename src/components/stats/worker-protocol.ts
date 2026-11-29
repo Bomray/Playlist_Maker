@@ -8,6 +8,7 @@ export type DataSource = "file" | "account";
 
 export type WorkerRequest =
   | HistoryRequest
+  | RefreshArtistsRequest
   /** Lire un export déposé (fichiers .zip ou .json). */
   | { type: "load"; files: File[] }
   /** Télécharger l'historique enregistré dans le compte. */
@@ -37,6 +38,9 @@ export type WorkerRequest =
     };
 
 /** Historique : arbre des jours (période courante), puis écoutes d'un jour à la demande. */
+/** Featurings complétés en base depuis `since` (ms) : appliqués aux écoutes chargées. */
+export type RefreshArtistsRequest = { type: "refreshArtists"; requestId: number; since: number };
+
 export type HistoryRequest =
   | { type: "historyTree"; requestId: number; from?: number; to?: number; timeZone: string }
   | { type: "historyDay"; requestId: number; day: string; timeZone: string };
@@ -62,5 +66,6 @@ export type WorkerResponse =
   | { type: "stats"; target: StatsTarget; stats: Stats }
   | { type: "tops"; requestId: number; entries: RankedEntry[]; total: number }
   | { type: "historyTree"; requestId: number; years: HistoryYear[] }
+  | { type: "artistsRefreshed"; requestId: number; updated: number; now: number }
   | { type: "historyDay"; requestId: number; plays: Play[] }
   | { type: "error"; message: string; during: "load" | "upload"; unauthorized: boolean };
