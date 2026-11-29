@@ -38,6 +38,16 @@ const EnvSchema = z.object({
       (v) => v === undefined || v.length >= 32,
       "CRON_SECRET doit faire au moins 32 caractères",
     ),
+  // Identifiants Spotify (séparés par des virgules) qui ont accès au back-office /admin.
+  ADMIN_SPOTIFY_IDS: z
+    .string()
+    .optional()
+    .transform((v) =>
+      (v ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
   SPOTIFY_REDIRECT_URI: z.url().default("http://127.0.0.1:3000/callback"),
   SESSION_SECRET: z
     .string()

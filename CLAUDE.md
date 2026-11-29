@@ -137,7 +137,10 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
    - Stats v2 (dans les PR ci-dessus) : **sélecteur de période global** (aujourd'hui, hier,
      7 jours, mois, 6 mois, année, année précise, tout, plage libre) ; tops complets ; pages
      artiste, album et titre ; images sur titres, albums et artistes.
-   - Plus tard : back-office (nombre d'utilisateurs, d'écoutes, d'artistes… en temps réel).
+   - ✅ Back-office `/admin` (réservé à `ADMIN_SPOTIFY_IDS`, 404 sinon) : `lib/db/admin-stats.ts`
+     (vue d'ensemble, couverture Deezer, activité par heure sur 48 h, utilisateurs, imports,
+     tâches de fond, taille de la base), rafraîchi toutes les 30 s.
+   - Ensuite : grosses optimisations du code.
    - Ensuite : notes sur 10 (titre, album, artiste ; moyenne des titres ou note fixée),
      autres idées de fonctionnalités, puis génération de playlist par IA (clé payante ;
      corriger d'abord le score des sources sans durée, voir `spikes/RESULTS-2.md`).
