@@ -34,6 +34,14 @@ export async function GET(request: Request): Promise<Response> {
   }
   const db = getDb();
   const signal = request.signal;
+  // Historique déjà gardé par le navigateur : nombre d'écoutes et dernière écoute (ms).
+  const params = new URL(request.url).searchParams;
+  const known = params.has("plays")
+    ? {
+        plays: Number(params.get("plays")),
+        last: params.get("last") ? Number(params.get("last")) : null,
+      }
+    : null;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -41,7 +49,13 @@ export async function GET(request: Request): Promise<Response> {
       const send = (event: HistoryEvent) => controller.enqueue(encoder.encode(ndjsonLine(event)));
       try {
         const summary = await historySummary(db, userId);
-        send({ type: "summary", plays: summary.plays });
+        // Le navigateur a déjà cet historique (gardé en cache) : rien à renvoyer.
+        if (known && known.plays === summary.plays && known.last === summary.last) {
+          send({ type: "summary", plays: summary.plays, last: summary.last, unchanged: true });
+          send({ type: "end" });
+          return;
+        }
+        send({ type: "summary", plays: summary.plays, last: summary.last });
         if (summary.plays > 0) {
           send({ type: "tracks", tracks: await userTracks(db, userId) });
           let after = null;

@@ -55,7 +55,7 @@ export function useStats(userId: string | null) {
           const { type, ...rest } = msg;
           void type;
           workerCache.loaded = rest;
-          workerCache.loadedAt = Date.now();
+          workerCache.loadedAt = msg.since;
           artistsSince.current = 0;
           setState({
             ...ready(rest, periodRef.current),
@@ -153,7 +153,10 @@ export function useStats(userId: string | null) {
   );
 
   const load = useCallback((files: File[]) => start({ type: "load", files }, "file"), [start]);
-  const loadAccount = useCallback(() => start({ type: "loadAccount" }, "account"), [start]);
+  const loadAccount = useCallback(
+    () => start({ type: "loadAccount", userId: owner }, "account"),
+    [start, owner],
+  );
 
   // Connecté : l'état initial est déjà « chargement », il suffit de lancer le worker.
   // Retour sur la page : on rebranche le worker gardé en mémoire et on recalcule.
@@ -162,7 +165,7 @@ export function useStats(userId: string | null) {
     if (kept) {
       attach(kept);
       computeAll();
-    } else if (loggedIn) spawn({ type: "loadAccount" });
+    } else if (loggedIn) spawn({ type: "loadAccount", userId: owner });
     else forgetWorker();
     // En quittant la page, le worker reste en mémoire (sans destinataire) pour le retour.
     return () => {

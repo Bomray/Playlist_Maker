@@ -10,7 +10,14 @@ import {
   rankAndSearch,
   type Stats,
 } from "@/core/stats";
-import { downloadHistory, SyncError, uploadInBackground, uploadPlays } from "./account-sync";
+import { fetchHistory, SyncError, toPlays, uploadInBackground, uploadPlays } from "./account-sync";
+import {
+  clearCachedHistory,
+  loadCachedHistory,
+  packRows,
+  saveCachedHistory,
+  unpackRows,
+} from "./history-cache";
 import { ExportReadError, readExport } from "./read-export";
 import type { DataSource, WorkerRequest, WorkerResponse } from "./worker-protocol";
 
@@ -36,11 +43,24 @@ function reply(message: WorkerResponse): void {
   postMessage(message);
 }
 
-function loaded(source: DataSource, historyFiles: number, skippedEntries: number): void {
-  const years = [...new Set(plays.map((p) => new Date(p.endedAt).getFullYear()))].sort(
-    (a, b) => a - b,
-  );
-  reply({ type: "loaded", source, plays: plays.length, historyFiles, skippedEntries, years });
+/** `since` : écoutes connues à cet instant (featurings complétés ensuite : refreshArtists). */
+function loaded(
+  source: DataSource,
+  historyFiles: number,
+  skippedEntries: number,
+  since = Date.now(),
+): void {
+  const years = new Set<number>();
+  for (const p of plays) years.add(new Date(p.endedAt).getFullYear());
+  reply({
+    type: "loaded",
+    source,
+    plays: plays.length,
+    historyFiles,
+    skippedEntries,
+    years: [...years].sort((a, b) => a - b),
+    since,
+  });
 }
 
 async function loadFiles(files: File[]): Promise<void> {
@@ -53,11 +73,37 @@ async function loadFiles(files: File[]): Promise<void> {
   loaded("file", result.historyFiles, result.skippedEntries);
 }
 
-async function loadAccount(): Promise<void> {
-  plays = await downloadHistory((done, total) => reply({ type: "progress", done, total }));
+/**
+ * Historique du compte : celui gardé dans le navigateur s'il est encore à jour (le serveur le
+ * confirme sans rien renvoyer), sinon téléchargé puis gardé pour la prochaine fois.
+ */
+async function loadAccount(userId: string): Promise<void> {
+  const cached = await loadCachedHistory(userId);
+  const fetched = await fetchHistory(
+    (done, total) => reply({ type: "progress", done, total }),
+    fetch,
+    cached ? { plays: cached.plays, last: cached.last } : undefined,
+  );
+  let since = Date.now();
+  if (fetched.unchanged && cached) {
+    plays = toPlays(cached.tracks, unpackRows(cached));
+    since = cached.savedAt;
+  } else {
+    plays = toPlays(fetched.tracks, fetched.rows);
+    if (fetched.plays > 0) {
+      void saveCachedHistory({
+        userId,
+        plays: fetched.plays,
+        last: fetched.last,
+        savedAt: since,
+        tracks: fetched.tracks,
+        ...packRows(fetched.rows),
+      });
+    } else void clearCachedHistory();
+  }
   fullTops = null;
   if (plays.length === 0) reply({ type: "accountEmpty" });
-  else loaded("account", 0, 0);
+  else loaded("account", 0, 0, since);
 }
 
 async function upload(): Promise<void> {
@@ -124,7 +170,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const during = msg.type === "upload" ? "upload" : "load";
   try {
     if (msg.type === "load") await loadFiles(msg.files);
-    else if (msg.type === "loadAccount") await loadAccount();
+    else if (msg.type === "loadAccount") await loadAccount(msg.userId);
     else if (msg.type === "upload") await upload();
     else if (msg.type === "tops") reply(tops(msg));
     else if (msg.type === "refreshArtists") reply(await refreshArtists(msg.requestId, msg.since));

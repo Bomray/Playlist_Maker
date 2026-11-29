@@ -53,8 +53,8 @@ function importRequest(body: unknown, contentType = "application/json") {
   );
 }
 
-async function history(): Promise<HistoryEvent[]> {
-  const res = await historyRoute.GET(new Request("http://x/api/stats/history"));
+async function history(query = ""): Promise<HistoryEvent[]> {
+  const res = await historyRoute.GET(new Request(`http://x/api/stats/history${query}`));
   const out: HistoryEvent[] = [];
   for await (const e of readNdjson(res.body!, parseHistoryEvent)) out.push(e);
   return out;
@@ -81,7 +81,16 @@ describe("GET puis DELETE /api/stats/history", () => {
   it("renvoie résumé, morceaux et écoutes, puis supprime tout", async () => {
     await importRequest({ plays: [wire(1), wire(2), wire(3, "B")] });
     const events = await history();
-    expect(events[0]).toEqual({ type: "summary", plays: 3 });
+    expect(events[0]).toMatchObject({ type: "summary", plays: 3 });
+    const last = events[0]!.type === "summary" ? events[0]!.last : null;
+
+    // Historique déjà gardé par le navigateur et identique : rien d'autre n'est renvoyé.
+    expect(await history(`?plays=3&last=${last}`)).toEqual([
+      { type: "summary", plays: 3, last, unchanged: true },
+      { type: "end" },
+    ]);
+    // Différent (une écoute de plus côté serveur) : tout est renvoyé.
+    expect((await history(`?plays=2&last=${last}`)).length).toBeGreaterThan(2);
     const tracks = events.find((e) => e.type === "tracks");
     expect(tracks?.type === "tracks" && tracks.tracks.map((t) => t[1]).sort()).toEqual([
       "B",
@@ -93,7 +102,7 @@ describe("GET puis DELETE /api/stats/history", () => {
 
     const res = await historyRoute.DELETE();
     expect(await res.json()).toEqual({ deleted: 3 });
-    expect(await history()).toEqual([{ type: "summary", plays: 0 }, { type: "end" }]);
+    expect(await history()).toEqual([{ type: "summary", plays: 0, last: null }, { type: "end" }]);
   });
 
   it("non connecté : 401 JSON, sans flux", async () => {

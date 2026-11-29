@@ -148,6 +148,10 @@ test.describe.serial("connecté", () => {
     // Rechargement : l'historique vient maintenant du compte, sans redéposer le fichier.
     await page.reload();
     await expect(page.getByText("7 écoutes enregistrées")).toBeVisible({ timeout: 60_000 });
+    // Deuxième rechargement : historique repris du navigateur (le serveur confirme « inchangé »).
+    await page.reload();
+    await expect(page.getByText("7 écoutes enregistrées")).toBeVisible({ timeout: 60_000 });
+    await expect(tiles).toContainText("5écoutes");
     // Détail de l'historique : tout vient de l'export.
     await expect(
       page.getByText(/7 écoutes venant de ton export Spotify, du 10 mars 2024/),

@@ -72,7 +72,11 @@ export interface ImportResponse {
 
 /** Événements du téléchargement de l'historique (GET /api/stats/history). */
 export type HistoryEvent =
-  | { type: "summary"; plays: number }
+  /**
+   * `last` : dernière écoute (ms). `unchanged` : le navigateur a déjà exactement cet
+   * historique (même nombre, même dernière écoute), rien d'autre n'est envoyé.
+   */
+  | { type: "summary"; plays: number; last?: number | null; unchanged?: boolean }
   | { type: "tracks"; tracks: TrackRow[] }
   | { type: "plays"; rows: PlayRow[] }
   | { type: "end" }
@@ -81,7 +85,12 @@ export type HistoryEvent =
 // Flux de notre propre serveur : on vérifie l'enveloppe, et le contenu juste assez pour
 // qu'une réponse inattendue échoue proprement au lieu de produire des stats fausses.
 const HistoryEventSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("summary"), plays: z.number() }),
+  z.object({
+    type: z.literal("summary"),
+    plays: z.number(),
+    last: z.number().nullish(),
+    unchanged: z.boolean().optional(),
+  }),
   z.object({
     type: z.literal("tracks"),
     tracks: z.array(
