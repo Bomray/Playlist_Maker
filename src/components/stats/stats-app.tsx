@@ -9,6 +9,7 @@ import { formatInt } from "./format";
 import { DetailView } from "./detail-view";
 import { ImagesProvider } from "./images";
 import { ImportJobPanel } from "./import-job-panel";
+import { MetadataPanel } from "./metadata-panel";
 import { HistoryView } from "./history-view";
 import { useHistoryView, useSelection, useTopsTab } from "./selection-link";
 import { TopsView } from "./tops-view";
@@ -29,6 +30,7 @@ export function StatsApp({ userId }: { userId: string | null }) {
     requestTops,
     requestHistory,
     requestDay,
+    refreshArtists,
     upload,
     deleteAccountData,
     reset,
@@ -133,6 +135,7 @@ export function StatsApp({ userId }: { userId: string | null }) {
 
       {collect}
       {jobPanel}
+      {loggedIn && state.source === "account" && <MetadataPanel onRefresh={refreshArtists} />}
       <PeriodPicker period={period} years={years} onChange={selectPeriod} />
       <ImagesProvider stats={stats} enabled={loggedIn}>
         {historyView ? (

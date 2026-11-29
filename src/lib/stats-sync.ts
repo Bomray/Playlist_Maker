@@ -137,6 +137,7 @@ export function rowsToPlays(
       uri: t[4],
       skipped,
       offlineTs,
+      trackId,
       ...(t[6]?.length ? { artists: t[6] } : {}),
     });
   }

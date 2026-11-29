@@ -32,16 +32,18 @@ export async function importPlays(
          AS t(track_key, uri, title, artist, album, kind, ended_at, ms_played, skipped, offline_ts, artists_json)
      ),
      upserted AS (
-       INSERT INTO tracks (track_key, uri, title, artist, album, kind, artists)
+       INSERT INTO tracks (track_key, uri, title, artist, album, kind, artists, artists_at)
        SELECT DISTINCT ON (track_key) track_key, uri, title, artist, album, kind,
          -- Liste des artistes envoyée en JSON (un tableau de tableaux ne passe pas par unnest).
          CASE WHEN artists_json IS NULL THEN NULL
-              ELSE ARRAY(SELECT jsonb_array_elements_text(artists_json::jsonb)) END
+              ELSE ARRAY(SELECT jsonb_array_elements_text(artists_json::jsonb)) END,
+         CASE WHEN artists_json IS NULL THEN NULL ELSE now() END
        FROM input
        -- DO UPDATE pour que RETURNING donne aussi les morceaux existants (album et artistes
        -- complétés s'ils manquaient).
        ON CONFLICT (track_key) DO UPDATE SET album = COALESCE(tracks.album, EXCLUDED.album),
-         artists = COALESCE(EXCLUDED.artists, tracks.artists)
+         artists = COALESCE(EXCLUDED.artists, tracks.artists),
+         artists_at = CASE WHEN EXCLUDED.artists IS NULL THEN tracks.artists_at ELSE now() END
        RETURNING id, track_key
      ),
      inserted AS (

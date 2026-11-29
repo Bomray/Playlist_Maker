@@ -5,21 +5,24 @@
 import "server-only";
 import { getDb } from "./db";
 import { serverEnv } from "./env";
-import { runImportJob } from "./import-runner";
+import { jobOwner } from "./db/import-jobs";
+import { PASS_BUDGET_MS, runImportJob } from "./import-runner";
+import { triggerMetadata } from "./metadata-scheduler";
 import { spotifyAppUrl } from "@/providers/spotify/session";
-
-/** Marge sous la limite de 300 s pour enregistrer l'avancement et relancer. */
-export const PASS_BUDGET_MS = 240_000;
 
 export async function continueImport(jobId: string): Promise<void> {
   const db = getDb();
   const secret = serverEnv().CRON_SECRET;
-  if (!secret) {
-    // Sans secret (développement) : pas de relance possible, on va jusqu'au bout d'un trait.
-    while ((await runImportJob(db, jobId, PASS_BUDGET_MS)) === "paused");
+  let outcome = await runImportJob(db, jobId, PASS_BUDGET_MS);
+  // Sans secret (développement) : pas de relance possible, on va jusqu'au bout d'un trait.
+  while (!secret && outcome === "paused") outcome = await runImportJob(db, jobId, PASS_BUDGET_MS);
+  if (outcome === "done") {
+    // Import fini : featurings et pochettes de ses titres, aussitôt.
+    const owner = await jobOwner(db, jobId);
+    if (owner) await triggerMetadata(owner);
     return;
   }
-  if ((await runImportJob(db, jobId, PASS_BUDGET_MS)) !== "paused") return;
+  if (outcome !== "paused" || !secret) return;
   const res = await fetch(spotifyAppUrl("/api/stats/import-jobs/run"), {
     method: "POST",
     headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },

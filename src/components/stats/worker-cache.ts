@@ -14,8 +14,10 @@ export const workerCache: {
    */
   owner: string | null;
   loaded: LoadedInfo | null;
+  /** Moment du chargement des écoutes (featurings complétés ensuite : refreshArtists). */
+  loadedAt: number;
   period: Period;
-} = { worker: null, owner: null, loaded: null, period: { kind: "all" } };
+} = { worker: null, owner: null, loaded: null, loadedAt: 0, period: { kind: "all" } };
 
 /** Worker réutilisable tel quel pour cette session, ou `null`. */
 export function reusableWorker(owner: string): Worker | null {

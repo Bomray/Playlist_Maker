@@ -46,7 +46,8 @@ export async function saveTrackImage(
 ): Promise<void> {
   await db.query(
     `UPDATE tracks SET image_url = $2, artist_spotify_id = $3, images_checked_at = now(),
-       artists = COALESCE($4::text[], artists)
+       artists = COALESCE($4::text[], artists),
+       artists_at = CASE WHEN $4::text[] IS NULL THEN artists_at ELSE now() END
      WHERE id = $1`,
     [track.id, found.imageUrl, found.artistSpotifyId, found.artists ?? null],
   );
@@ -88,7 +89,7 @@ export async function artistsToFill(db: Db, limit: number): Promise<ArtistToFill
 export async function saveArtist(
   db: Db,
   name: string,
-  found: { spotifyId: string; imageUrl: string | null } | null,
+  found: { spotifyId: string | null; imageUrl: string | null } | null,
 ): Promise<void> {
   await db.query(
     `INSERT INTO artists (name, spotify_id, image_url, checked_at) VALUES ($1, $2, $3, now())

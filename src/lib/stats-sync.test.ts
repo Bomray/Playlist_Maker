@@ -61,6 +61,7 @@ describe("format d'échange", () => {
       ],
       out,
     );
-    expect(out).toEqual([play]);
+    // L'identifiant du morceau suit, pour compléter ses featurings plus tard.
+    expect(out).toEqual([{ ...play, trackId: 7 }]);
   });
 });

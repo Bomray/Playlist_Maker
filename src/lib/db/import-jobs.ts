@@ -173,6 +173,12 @@ export async function finishJob(db: Db, jobId: string, error: string | null): Pr
   await db.query("DELETE FROM import_job_chunks WHERE job_id = $1", [jobId]);
 }
 
+/** Utilisateur à qui appartient l'import. */
+export async function jobOwner(db: Db, jobId: string): Promise<string | null> {
+  const rows = await db.query("SELECT user_id FROM import_jobs WHERE id = $1", [jobId]);
+  return z.array(z.object({ user_id: z.string() })).parse(rows)[0]?.user_id ?? null;
+}
+
 /** Libère l'import (tranche finie, pas l'import) : un autre passage peut le reprendre aussitôt. */
 export async function releaseJob(db: Db, jobId: string): Promise<void> {
   await db.query("UPDATE import_jobs SET heartbeat = NULL WHERE id = $1", [jobId]);

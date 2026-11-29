@@ -55,6 +55,8 @@ export function useStats(userId: string | null) {
           const { type, ...rest } = msg;
           void type;
           workerCache.loaded = rest;
+          workerCache.loadedAt = Date.now();
+          artistsSince.current = 0;
           setState({
             ...ready(rest, periodRef.current),
             detail: selectionRef.current ? { selection: selectionRef.current, stats: null } : null,
@@ -73,6 +75,7 @@ export function useStats(userId: string | null) {
           });
           break;
         case "tops":
+        case "artistsRefreshed":
         case "historyTree":
         case "historyDay":
           pending.current.get(msg.requestId)?.(msg);
@@ -240,6 +243,26 @@ export function useStats(userId: string | null) {
     [],
   );
 
+  // Heure (serveur) de la dernière mise à jour des featurings ; 0 = depuis le chargement.
+  const artistsSince = useRef(0);
+  /** Featurings complétés en base depuis la dernière fois : appliqués puis stats recalculées. */
+  const refreshArtists = useCallback(
+    () =>
+      new Promise<number>((resolve) => {
+        const requestId = nextRequest.current++;
+        pending.current.set(requestId, (m) => {
+          if (m.type !== "artistsRefreshed") return;
+          artistsSince.current = m.now;
+          if (m.updated > 0) computeAll();
+          resolve(m.updated);
+        });
+        // Première fois : tout ce qui a changé depuis le chargement de l'historique (marge d'1 min).
+        const since = artistsSince.current || workerCache.loadedAt - 60_000;
+        send({ type: "refreshArtists", requestId, since });
+      }),
+    [computeAll],
+  );
+
   const upload = useCallback(() => {
     setState((s) =>
       s.phase === "ready" ? { ...s, upload: { status: "sending", sent: 0, total: s.plays } } : s,
@@ -277,6 +300,7 @@ export function useStats(userId: string | null) {
     requestTops,
     requestHistory,
     requestDay,
+    refreshArtists,
     upload,
     deleteAccountData,
     reset,

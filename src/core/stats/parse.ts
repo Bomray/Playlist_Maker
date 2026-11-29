@@ -26,6 +26,8 @@ export interface Play {
    * Spotify, relevés automatiques) : les featurings comptent aussi pour eux.
    */
   artists?: readonly string[];
+  /** Identifiant du morceau en base (historique du compte) : pour compléter `artists` ensuite. */
+  trackId?: number;
 }
 
 // Format « étendu » (Streaming_History_Audio_*.json, Streaming_History_Video_*.json).
