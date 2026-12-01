@@ -140,7 +140,11 @@ installable en PWA) de stats d'écoute Spotify et de conversion de playlists ent
    - ✅ Back-office `/admin` (réservé à `ADMIN_SPOTIFY_IDS`, 404 sinon) : `lib/db/admin-stats.ts`
      (vue d'ensemble, couverture Deezer, activité par heure sur 48 h, utilisateurs, imports,
      tâches de fond, taille de la base), rafraîchi toutes les 30 s.
-   - Ensuite : grosses optimisations du code.
+   - ✅ Optimisations (29/11/2026) : calcul des stats 3 à 10× plus rapide (`core/stats/local-time.ts`,
+     crédits mémorisés, boucle sans allocation), historique gardé dans le navigateur
+     (`history-cache.ts`, IndexedDB ; le serveur répond « inchangé »), index `plays(track_id)`
+     (migration 0010), Zod hors des pages (lecture des exports importée depuis
+     `core/stats/parse`, flux de conversion vérifié à la main).
    - Ensuite : notes sur 10 (titre, album, artiste ; moyenne des titres ou note fixée),
      autres idées de fonctionnalités, puis génération de playlist par IA (clé payante ;
      corriger d'abord le score des sources sans durée, voir `spikes/RESULTS-2.md`).

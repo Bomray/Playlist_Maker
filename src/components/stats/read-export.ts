@@ -1,13 +1,8 @@
 // Lecture des fichiers déposés (archive .zip de Spotify ou fichiers .json), côté navigateur.
 // Utilisé par le Web Worker ; aucune donnée ne quitte l'appareil.
 import { strFromU8, unzipSync } from "fflate";
-import {
-  isExtendedFileName,
-  isHistoryFileName,
-  mergeExports,
-  parseExportFile,
-  type Play,
-} from "@/core/stats";
+import { isExtendedFileName, mergeExports, type Play } from "@/core/stats";
+import { isHistoryFileName, parseExportFile } from "@/core/stats/parse";
 
 export interface InputFile {
   name: string;

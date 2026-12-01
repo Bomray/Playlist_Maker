@@ -1,7 +1,7 @@
 // Historique jour par jour : arbre Année (la plus récente d'abord) → Mois (janvier à
 // décembre) → Jour (du 1er au dernier), et écoutes
 // d'un jour, de la plus récente à la plus ancienne (logique pure).
-import { localPartsCache } from "./aggregate";
+import { localPartsCache } from "./local-time";
 import type { Play } from "./parse";
 
 export interface HistoryDay {
@@ -39,8 +39,7 @@ export function historyTree(plays: readonly Play[], { from, to, timeZone }: Hist
   const days = new Map<string, HistoryDay>();
   for (const p of plays) {
     if (!inRange(p, from, to)) continue;
-    const l = local(p.endedAt);
-    const key = `${l.year}-${l.month}-${l.day}`;
+    const key = local(p.endedAt).dayKey;
     const d = days.get(key) ?? { key, plays: 0, msPlayed: 0 };
     d.plays++;
     d.msPlayed += p.msPlayed;
@@ -71,10 +70,5 @@ export function historyTree(plays: readonly Play[], { from, to, timeZone }: Hist
 /** Écoutes d'un jour local, de la plus récente à la plus ancienne. */
 export function historyOfDay(plays: readonly Play[], day: string, timeZone: string): Play[] {
   const local = localPartsCache(timeZone);
-  return plays
-    .filter((p) => {
-      const l = local(p.endedAt);
-      return `${l.year}-${l.month}-${l.day}` === day;
-    })
-    .sort((a, b) => b.endedAt - a.endedAt);
+  return plays.filter((p) => local(p.endedAt).dayKey === day).sort((a, b) => b.endedAt - a.endedAt);
 }

@@ -8,7 +8,9 @@ export {
   type StatsOptions,
   type TopEntry,
 } from "./aggregate";
-export { isHistoryFileName, parseExportFile, type ParseResult, type Play } from "./parse";
+// Lecture des exports (schémas Zod) : importée directement depuis « ./parse » par le worker,
+// pour que les pages n'embarquent pas Zod.
+export type { ParseResult, Play } from "./parse";
 export {
   calendar,
   defaultStep,

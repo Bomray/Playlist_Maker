@@ -12,7 +12,7 @@ export type WorkerRequest =
   /** Lire un export déposé (fichiers .zip ou .json). */
   | { type: "load"; files: File[] }
   /** Télécharger l'historique enregistré dans le compte. */
-  | { type: "loadAccount" }
+  | { type: "loadAccount"; userId: string }
   /** Enregistrer dans le compte les écoutes actuellement chargées (export déposé). */
   | { type: "upload" }
   | {
@@ -56,6 +56,8 @@ export type WorkerResponse =
       historyFiles: number;
       skippedEntries: number;
       years: number[];
+      /** Écoutes connues à cet instant (ms) : featurings complétés depuis à redemander. */
+      since: number;
     }
   /** Le compte n'a encore aucun historique enregistré. */
   | { type: "accountEmpty" }

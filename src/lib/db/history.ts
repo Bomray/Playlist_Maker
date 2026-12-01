@@ -169,8 +169,11 @@ const TrackDbRow = z.object({
 
 export async function userTracks(db: Db, userId: string): Promise<TrackRow[]> {
   const rows = await db.query(
-    `SELECT t.id, t.title, t.artist, t.album, t.uri, t.kind, t.artists FROM tracks t
-     WHERE EXISTS (SELECT 1 FROM plays p WHERE p.user_id = $1 AND p.track_id = t.id)`,
+    // Morceaux distincts de l'utilisateur d'abord (un parcours de ses écoutes), puis leurs
+    // détails : plus rapide qu'un EXISTS testé pour chaque morceau de la table partagée.
+    `SELECT t.id, t.title, t.artist, t.album, t.uri, t.kind, t.artists
+     FROM (SELECT DISTINCT track_id FROM plays WHERE user_id = $1) u
+     JOIN tracks t ON t.id = u.track_id`,
     [userId],
   );
   return rows.map((r) => {

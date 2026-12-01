@@ -1,7 +1,7 @@
 // Côté navigateur (Web Worker) : téléchargement de l'historique enregistré et envoi d'un
 // export par lots. `fetch` envoie le cookie de session (même origine).
 import type { Play } from "@/core/stats";
-import type { TrackRow } from "@/lib/db/history";
+import type { PlayRow, TrackRow } from "@/lib/db/history";
 import { readNdjson } from "@/lib/ndjson";
 import {
   encodePlay,
@@ -37,30 +37,64 @@ async function errorFrom(res: Response): Promise<SyncError> {
   return new SyncError(message, res.status === 401);
 }
 
-/** Télécharge tout l'historique enregistré. `onProgress(reçues, total)` après chaque page. */
-export async function downloadHistory(
+export interface FetchedHistory {
+  /** Le serveur confirme que le navigateur a déjà cet historique (rien d'autre reçu). */
+  unchanged: boolean;
+  plays: number;
+  last: number | null;
+  tracks: TrackRow[];
+  rows: PlayRow[];
+}
+
+/**
+ * Télécharge l'historique enregistré, sous forme de lignes compactes. `known` : historique
+ * déjà gardé dans le navigateur (le serveur répond « inchangé » s'il est identique).
+ * `onProgress(reçues, total)` après chaque page.
+ */
+export async function fetchHistory(
   onProgress: (done: number, total: number) => void,
   fetchImpl: typeof fetch = fetch,
-): Promise<Play[]> {
-  const res = await fetchImpl("/api/stats/history", { cache: "no-store" });
+  known?: { plays: number; last: number | null },
+): Promise<FetchedHistory> {
+  const query = known
+    ? `?${new URLSearchParams({ plays: String(known.plays), last: String(known.last ?? "") })}`
+    : "";
+  const res = await fetchImpl(`/api/stats/history${query}`, { cache: "no-store" });
   if (!res.ok || !res.body) throw await errorFrom(res);
 
-  const tracks = new Map<number, TrackRow>();
-  const plays: Play[] = [];
-  let total = 0;
+  const out: FetchedHistory = { unchanged: false, plays: 0, last: null, tracks: [], rows: [] };
   let ended = false;
   for await (const event of readNdjson(res.body, parseHistoryEvent)) {
-    if (event.type === "summary") total = event.plays;
-    else if (event.type === "tracks") for (const t of event.tracks) tracks.set(t[0], t);
+    if (event.type === "summary") {
+      out.plays = event.plays;
+      out.last = event.last ?? null;
+      out.unchanged = event.unchanged ?? false;
+    } else if (event.type === "tracks") for (const t of event.tracks) out.tracks.push(t);
     else if (event.type === "plays") {
-      rowsToPlays(tracks, event.rows, plays);
-      onProgress(plays.length, total);
+      for (const r of event.rows) out.rows.push(r);
+      onProgress(out.rows.length, out.plays);
     } else if (event.type === "end") ended = true;
     else throw new SyncError(event.error.message, event.error.kind === "unauthorized");
   }
   // Flux coupé avant la fin : des stats partielles seraient fausses.
   if (!ended) throw new SyncError("Téléchargement de l'historique interrompu. Réessaie.");
+  return out;
+}
+
+/** Lignes compactes → écoutes. */
+export function toPlays(tracks: readonly TrackRow[], rows: readonly PlayRow[]): Play[] {
+  const plays: Play[] = [];
+  rowsToPlays(new Map(tracks.map((t) => [t[0], t])), rows, plays);
   return plays;
+}
+
+/** Télécharge tout l'historique enregistré. `onProgress(reçues, total)` après chaque page. */
+export async function downloadHistory(
+  onProgress: (done: number, total: number) => void,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Play[]> {
+  const h = await fetchHistory(onProgress, fetchImpl);
+  return toPlays(h.tracks, h.rows);
 }
 
 export interface UploadResult {
